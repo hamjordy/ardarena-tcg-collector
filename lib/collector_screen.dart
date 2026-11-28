@@ -1,0 +1,851 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'live_card_camera_screen.dart';
+import 'local_card_catalog.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:http/http.dart' as http;
+import 'package:image/image.dart' as img;
+import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _navy = Color(0xFF080B18);
+const _panel = Color(0xFF14152B);
+const _blue = Color(0xFF9B6BFF);
+const _gold = Color(0xFF42C7FF);
+const _white = Color(0xFFF1F3FF);
+const _key = 'cardarena_collection_v1';
+
+class CollectorLanguage {
+  const CollectorLanguage(this.code, this.label, this.nativeLabel);
+  final String code, label, nativeLabel;
+}
+const collectorLanguages = <CollectorLanguage>[
+  CollectorLanguage('en', 'Engels', 'English'),
+  CollectorLanguage('ja', 'Japans', '日本語'),
+  CollectorLanguage('ko', 'Koreaans', '한국어'),
+  CollectorLanguage('zh-cn', 'Vereenvoudigd Chinees', '简体中文'),
+];
+
+
+/// Crops the centered camera guide to a trading-card shape and enlarges it
+/// before OCR. This removes much of the tabletop/background and gives small
+/// card titles more pixels, while leaving the original photo untouched.
+img.Image cropCardImageForOcr(img.Image source, {int targetWidth = 1200}) {
+  final oriented = img.bakeOrientation(source);
+  const cardRatio = 0.714;
+  final sourceRatio = oriented.width / oriented.height;
+  late final img.Image crop;
+  if (sourceRatio > cardRatio) {
+    final width = (oriented.height * cardRatio).round().clamp(1, oriented.width);
+    crop = img.copyCrop(
+      oriented,
+      x: (oriented.width - width) ~/ 2,
+      y: 0,
+      width: width,
+      height: oriented.height,
+    );
+  } else {
+    final height = (oriented.width / cardRatio).round().clamp(1, oriented.height);
+    crop = img.copyCrop(
+      oriented,
+      x: 0,
+      y: (oriented.height - height) ~/ 2,
+      width: oriented.width,
+      height: height,
+    );
+  }
+  final safeWidth = targetWidth.clamp(320, 2400);
+  return img.copyResize(
+    crop,
+    width: safeWidth,
+    height: (safeWidth / cardRatio).round(),
+    interpolation: img.Interpolation.cubic,
+  );
+}
+
+/// Picks a plausible card-title line from OCR output.
+/// Card names are normally near the top; long rules text is avoided.
+List<String> extractCardSearchCandidates(String recognizedText) {
+  const ignored = {
+    'pokemon', 'pokémon', 'basic', 'stage 1', 'stage 2', 'hp', 'weakness',
+    'resistance', 'retreat', 'illustrator', 'rule', 'ability', 'attack',
+    'trainer', 'supporter', 'item', 'stadium', 'energy', 'evolves from',
+  };
+  final seen = <String>{};
+  final lines = recognizedText
+      .split(RegExp(r'[\r\n]+'))
+      .map((line) => line.replaceAll(RegExp(r'\s+'), ' ').trim())
+      .where((line) => line.length >= 2 && line.length <= 32)
+      .where((line) => RegExp(r'[A-Za-z\u00C0-\u024F\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]').hasMatch(line))
+      .where((line) => !RegExp(r'[.!?。！？]').hasMatch(line))
+      .where((line) => !RegExp(r'^\d+[\s/.-]*\d*$').hasMatch(line))
+      .where((line) => !RegExp(r'^(?:hp\s*)?\d{1,4}\s*(?:hp)?$').hasMatch(line.toLowerCase()))
+      .where((line) => !ignored.contains(line.toLowerCase()))
+      .where((line) => seen.add(line.toLowerCase()))
+      .toList();
+  return lines.take(8).toList();
+}
+
+/// Returns a normalized edit-distance similarity from 0.0 to 1.0.
+double _ocrNameSimilarity(String left, String right) {
+  final a = left.runes.toList();
+  final b = right.runes.toList();
+  if (a.isEmpty || b.isEmpty) return 0;
+  if (a.length < b.length) return _ocrNameSimilarity(right, left);
+  var previous = List<int>.generate(b.length + 1, (i) => i);
+  for (var i = 1; i <= a.length; i++) {
+    final current = List<int>.filled(b.length + 1, 0);
+    current[0] = i;
+    for (var j = 1; j <= b.length; j++) {
+      final cost = a[i - 1] == b[j - 1] ? 0 : 1;
+      current[j] = [
+        current[j - 1] + 1,
+        previous[j] + 1,
+        previous[j - 1] + cost,
+      ].reduce((x, y) => x < y ? x : y);
+    }
+    previous = current;
+  }
+  final length = a.length > b.length ? a.length : b.length;
+  return 1 - previous[b.length] / length;
+}
+
+/// Scores catalog names against OCR lines. Small OCR spelling errors are
+/// tolerated, while short fragments are prevented from matching everything.
+/// A live scan should stop only for a near-certain title match. Partial OCR
+/// fragments remain visible as suggestions but must not end the camera scan.
+bool isConfidentScannerMatch(int score) => score >= 90;
+
+int scoreCardNameMatch(String cardName, List<String> ocrCandidates) {
+  String normalize(String value) => value
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9\u00C0-\u024F\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]'), '');
+  final name = normalize(cardName);
+  if (name.isEmpty) return 0;
+  var best = 0;
+  for (final candidate in ocrCandidates) {
+    final text = normalize(candidate);
+    if (text.isEmpty) continue;
+    if (text == name) {
+      best = 100;
+    } else if (text.length >= 4 &&
+        (text.contains(name) || name.contains(text))) {
+      final shorterLength = text.length < name.length ? text.length : name.length;
+      final longerLength = text.length > name.length ? text.length : name.length;
+      if (shorterLength * 5 >= longerLength * 3 && best < 70) best = 70;
+    } else {
+      final similarity = _ocrNameSimilarity(name, text);
+      if (name.runes.length >= 5 && text.runes.length >= 5 && similarity >= 0.78) {
+        final score = (60 + similarity * 20).round();
+        if (score > best) best = score;
+      }
+      final nameParts = cardName.toLowerCase().split(RegExp(r'\s+')).where((part) => part.length > 2);
+      final hits = nameParts.where((part) => candidate.toLowerCase().contains(part)).length;
+      final tokenScore = nameParts.isEmpty ? 0 : (hits * 50 ~/ nameParts.length);
+      if (tokenScore > best) best = tokenScore;
+    }
+  }
+  return best;
+}
+
+String extractCardSearchCandidate(String recognizedText) {
+  final candidates = extractCardSearchCandidates(recognizedText);
+  return candidates.isEmpty ? '' : candidates.first;
+}
+
+class CollectorCard {
+  const CollectorCard({required this.id, required this.name, required this.language,
+    required this.localId, required this.image, this.quantity = 1});
+  final String id, name, language, localId;
+  final String? image;
+  final int quantity;
+  CollectorCard copyWith({int? quantity}) => CollectorCard(id: id, name: name,
+    language: language, localId: localId, image: image, quantity: quantity ?? this.quantity);
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'language': language,
+    'localId': localId, 'image': image, 'quantity': quantity};
+  factory CollectorCard.fromJson(Map<String, dynamic> j) => CollectorCard(
+    id: j['id'] as String, name: j['name'] as String, language: j['language'] as String,
+    localId: j['localId'] as String? ?? '', image: j['image'] as String?,
+    quantity: j['quantity'] as int? ?? 1);
+}
+
+/// Restores saved collection entries defensively and merges duplicate card keys.
+/// Older or partially corrupted preference entries are skipped independently.
+List<CollectorCard> restoreCollectorCards(List<String> savedEntries) {
+  final restored = <CollectorCard>[];
+  final positions = <String, int>{};
+  for (final raw in savedEntries) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) continue;
+      final card = CollectorCard.fromJson(decoded);
+      if (card.id.isEmpty || card.name.isEmpty || card.language.isEmpty ||
+          card.quantity < 1) continue;
+      final key = '${card.language}:${card.id}';
+      final existingIndex = positions[key];
+      if (existingIndex == null) {
+        positions[key] = restored.length;
+        restored.add(card);
+      } else {
+        final existing = restored[existingIndex];
+        restored[existingIndex] = existing.copyWith(
+          quantity: existing.quantity + card.quantity,
+        );
+      }
+    } catch (_) {
+      // Ignore one damaged entry without losing the rest of the collection.
+    }
+  }
+  return restored;
+}
+
+/// Filters the saved collection by card name, set/card id, or language.
+List<CollectorCard> filterCollectorCards(
+  List<CollectorCard> cards,
+  String query,
+) {
+  final needle = query.trim().toLowerCase();
+  if (needle.isEmpty) return List<CollectorCard>.of(cards);
+  return cards.where((card) =>
+    card.name.toLowerCase().contains(needle) ||
+    card.id.toLowerCase().contains(needle) ||
+    card.localId.toLowerCase().contains(needle) ||
+    card.language.toLowerCase().contains(needle)
+  ).toList();
+}
+
+/// Sorts a filtered collection without changing the saved collection order.
+List<CollectorCard> sortCollectorCards(
+  List<CollectorCard> cards,
+  String sort,
+) {
+  final sorted = List<CollectorCard>.of(cards);
+  if (sort == 'name') {
+    sorted.sort((a, b) {
+      final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      return byName != 0 ? byName : a.language.compareTo(b.language);
+    });
+  } else if (sort == 'quantity') {
+    sorted.sort((a, b) {
+      final byQuantity = b.quantity.compareTo(a.quantity);
+      return byQuantity != 0
+          ? byQuantity
+          : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+  }
+  // The default order is newest first, matching the collection's insert order.
+  return sorted;
+}
+
+class CollectorScreen extends StatefulWidget {
+  const CollectorScreen({super.key});
+  @override
+  State<CollectorScreen> createState() => _CollectorScreenState();
+}
+
+class _CollectorScreenState extends State<CollectorScreen> {
+  final _search = TextEditingController();
+  final _collectionSearch = TextEditingController();
+  final _picker = ImagePicker();
+  final List<CollectorCard> _collection = [];
+  String _collectionQuery = '';
+  String _collectionSort = 'recent';
+  List<CollectorCard> _results = [];
+  String _language = 'en';
+  String? _message, _ocrText;
+  File? _photo;
+  bool _busy = false;
+  final Map<String, String> _prices = {};
+  final Set<String> _priceLoading = {};
+  final _visualCatalog = LocalCardCatalog.instance;
+  bool _catalogBusy = false;
+  double _catalogProgress = 0;
+  int _catalogCount = 0;
+  String? _catalogStatus;
+
+  @override
+  void initState() { super.initState(); _load(); _loadVisualCatalog(); }
+  @override
+  void dispose() { _search.dispose(); _collectionSearch.dispose(); super.dispose(); }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getStringList(_key) ?? [];
+    final restored = restoreCollectorCards(saved);
+    if (!mounted) return;
+    setState(() => _collection.addAll(restored));
+  }
+  Future<void> _save() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_key, _collection.map((c) => jsonEncode(c.toJson())).toList());
+  }
+
+  Future<void> _loadVisualCatalog() async {
+    await _visualCatalog.load();
+    if (!mounted) return;
+    setState(() => _catalogCount = _visualCatalog.cardCount);
+  }
+
+  Future<void> _downloadVisualCatalog() async {
+    if (_catalogBusy) return;
+    setState(() {
+      _catalogBusy = true;
+      _catalogProgress = 0;
+      _catalogStatus = 'Wifi controleren…';
+    });
+    try {
+      final count = await _visualCatalog.downloadCatalog(
+        onProgress: (value) {
+          if (mounted) setState(() => _catalogProgress = value);
+        },
+        onStatus: (value) {
+          if (mounted) setState(() => _catalogStatus = value);
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        _catalogCount = count;
+        _catalogStatus = 'Klaar: $count kaarten lokaal beschikbaar.';
+      });
+    } catch (error) {
+      if (mounted) setState(() => _catalogStatus = error.toString().replaceFirst('Bad state: ', ''));
+    } finally {
+      if (mounted) setState(() => _catalogBusy = false);
+    }
+  }
+
+  Future<void> _searchCards([String? value]) async {
+    final query = (value ?? _search.text).trim();
+    if (query.isEmpty) { setState(() => _message = 'Vul een kaartnaam in of scan een kaart.'); return; }
+    setState(() { _busy = true; _message = null; });
+    try {
+      final uri = Uri.https('api.tcgdex.net', '/v2/' + _language + '/cards', {'name': query});
+      final response = await http.get(uri).timeout(const Duration(seconds: 20));
+      if (response.statusCode != 200) throw Exception('Kaartdatabase: HTTP ' + response.statusCode.toString());
+      final data = jsonDecode(response.body) as List<dynamic>;
+      final cards = data.take(40).map((raw) {
+        final item = raw as Map<String, dynamic>;
+        final base = item['image'] as String?;
+        return CollectorCard(id: item['id'] as String, name: item['name'] as String? ?? 'Onbekend',
+          language: _language, localId: item['localId']?.toString() ?? '',
+          image: base == null ? null : base + '/low.webp');
+      }).toList();
+      if (!mounted) return;
+      setState(() { _results = cards; _busy = false;
+        _message = cards.isEmpty ? 'Geen kaarten gevonden. Probeer een andere schrijfwijze.'
+          : 'Controleer de kaartafbeelding en voeg de juiste druk toe.'; });
+      if (cards.isNotEmpty) {
+        unawaited(Future.wait(cards.take(12).map(_loadPrice)));
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() { _busy = false; _message = 'Zoeken mislukt: ' + error.toString(); });
+    }
+  }
+
+  Future<void> _scan(ImageSource source) async {
+    if (source == ImageSource.camera) {
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => LiveCardCameraScreen(onFrame: _processScanPath),
+      ));
+      return;
+    }
+    try {
+      final picked = await _picker.pickImage(source: source, imageQuality: 100, maxWidth: 3000);
+      if (picked == null || !mounted) return;
+      await _processScanPath(picked.path);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() { _busy = false; _message = 'Scannen mislukt: ' + error.toString(); });
+    }
+  }
+
+  Future<bool> _processScanPath(String path) async {
+    if (!mounted) return false;
+    Directory? ocrTempDirectory;
+    setState(() {
+      _busy = true;
+      _photo = File(path);
+      _message = 'Kaart wordt in meerdere talen geanalyseerd…';
+      _results = [];
+    });
+    try {
+      // OCR the card-shaped center crop at a larger resolution. Keep visual
+      // matching on the untouched original photo because it uses its own
+      // multi-scale crop and orientation search.
+      var ocrPath = path;
+      try {
+        final sourceImage = img.decodeImage(await File(path).readAsBytes());
+        if (sourceImage != null) {
+          final ocrImage = cropCardImageForOcr(sourceImage);
+          ocrTempDirectory = await Directory.systemTemp.createTemp('cardarena_ocr_');
+          final ocrFile = File('${ocrTempDirectory.path}/card-ocr.jpg');
+          await ocrFile.writeAsBytes(img.encodeJpg(ocrImage, quality: 92), flush: true);
+          ocrPath = ocrFile.path;
+        }
+      } catch (_) {
+        // If preprocessing fails, retain the original image as a safe fallback.
+      }
+
+      // Start with the script matching the selected card language. Most scans
+      // need only one OCR pass; try the remaining scripts only when it finds
+      // no plausible title candidates. This avoids four expensive OCR passes
+      // for every camera frame while retaining multilingual fallback.
+      final preferredScript = switch (_language) {
+        'ja' => TextRecognitionScript.japanese,
+        'ko' => TextRecognitionScript.korean,
+        'zh-cn' => TextRecognitionScript.chinese,
+        _ => TextRecognitionScript.latin,
+      };
+      final scripts = <TextRecognitionScript>[
+        preferredScript,
+        if (preferredScript != TextRecognitionScript.latin) TextRecognitionScript.latin,
+        if (preferredScript != TextRecognitionScript.japanese) TextRecognitionScript.japanese,
+        if (preferredScript != TextRecognitionScript.korean) TextRecognitionScript.korean,
+        if (preferredScript != TextRecognitionScript.chinese) TextRecognitionScript.chinese,
+      ];
+      final allLines = <String>[];
+      final textBlocks = <String>[];
+      for (final script in scripts) {
+        final recognizer = TextRecognizer(script: script);
+        try {
+          final result = await recognizer.processImage(InputImage.fromFilePath(ocrPath));
+          if (result.text.trim().isNotEmpty) {
+            textBlocks.add(result.text);
+            final extracted = extractCardSearchCandidates(result.text);
+            allLines.addAll(extracted);
+            // One short OCR fragment is often a label or a partial card name.
+            // Keep trying other scripts until we have several title candidates.
+            if (allLines.toSet().length >= 3) break;
+          }
+        } catch (_) {
+          // A script may not be suitable for this image; continue with the others.
+        } finally {
+          await recognizer.close();
+        }
+      }
+
+      _ocrText = textBlocks.join('\n\n--- volgende taalherkenning ---\n\n');
+      final candidates = allLines.toSet().toList();
+      final visualMatches = await _visualCatalog.findMatches(path, limit: 30);
+      if (!mounted) return false;
+
+      if (candidates.isEmpty) {
+        final confident = isConfidentVisualMatch(visualMatches)
+            ? visualMatches.where((match) => match.distance <= 14).toList()
+            : <LocalCardMatch>[];
+        final matchesToShow = confident.isNotEmpty ? confident : visualMatches.take(10).toList();
+        final visualCards = matchesToShow.map((match) => CollectorCard(
+          id: match.id, name: match.name, language: match.language,
+          localId: match.localId, image: match.image,
+        )).toList();
+        setState(() {
+          _results = visualCards;
+          _busy = false;
+          _message = confident.isNotEmpty
+              ? 'Lokale beeldherkenning heeft mogelijke kaarten gevonden. Controleer de afbeelding en het kaartnummer.'
+              : visualMatches.isNotEmpty
+                  ? 'Beeldherkenning heeft enkele visuele overeenkomsten gevonden, maar is niet zeker. Controleer de kaart handmatig.'
+                  : 'Geen tekst of lokale beeldmatch gevonden. Probeer een scherpere foto.';
+        });
+        unawaited(Future.wait(visualCards.take(12).map(_loadPrice)));
+        return confident.isNotEmpty;
+      }
+
+      _search.text = candidates.first;
+      final foundByOcr = await _searchAcrossAllLanguages(candidates);
+      if (!mounted) return false;
+      final visualCards = visualMatches.take(15).map((match) => CollectorCard(
+        id: match.id, name: match.name, language: match.language,
+        localId: match.localId, image: match.image,
+      )).toList();
+      final merged = <String, CollectorCard>{};
+      for (final card in visualCards) {
+        merged['${card.language}:${card.id}'] = card;
+      }
+      for (final card in _results) {
+        merged['${card.language}:${card.id}'] = card;
+      }
+      final combined = merged.values.toList()
+        ..sort((a, b) {
+          final aOcr = scoreCardNameMatch(a.name, candidates);
+          final bOcr = scoreCardNameMatch(b.name, candidates);
+          if (aOcr != bOcr) return bOcr.compareTo(aOcr);
+          final aVisual = visualMatches.indexWhere((m) => m.id == a.id && m.language == a.language);
+          final bVisual = visualMatches.indexWhere((m) => m.id == b.id && m.language == b.language);
+          return aVisual.compareTo(bVisual);
+        });
+      setState(() {
+        _results = combined.take(60).toList();
+        _busy = false;
+        _message = foundByOcr || visualMatches.isNotEmpty
+            ? 'OCR en lokale beeldvergelijking zijn gecombineerd. Controleer kaart, set en kaartnummer voordat je toevoegt.'
+            : 'Geen match gevonden. Je kunt de kaartnaam handmatig invoeren.';
+      });
+      unawaited(Future.wait(combined.take(12).map(_loadPrice)));
+      return foundByOcr || isConfidentVisualMatch(visualMatches);
+    } catch (error) {
+      if (!mounted) return false;
+      setState(() { _busy = false; _message = 'Scannen mislukt: ' + error.toString(); });
+      return false;
+    } finally {
+      try {
+        await ocrTempDirectory?.delete(recursive: true);
+      } catch (_) {
+        // Temporary OCR files are best-effort cleanup only.
+      }
+    }
+  }
+
+  Future<bool> _searchAcrossAllLanguages(List<String> candidates) async {
+    final unique = <String>{};
+    final cards = <CollectorCard>[];
+    const languages = ['en', 'ja', 'ko', 'zh-cn'];
+
+    // Run the supported language lookups together. OCR often produces many
+    // lines, so limit network lookups to the four strongest title candidates.
+    final languageResults = await Future.wait(languages.map((language) async {
+      final batches = await Future.wait(candidates.take(4).map((term) async {
+        try {
+          final uri = Uri.https(
+            'api.tcgdex.net',
+            '/v2/$language/cards',
+            {'name': term},
+          );
+          final response = await http.get(uri).timeout(
+            const Duration(seconds: 12),
+          );
+          if (response.statusCode != 200) return <CollectorCard>[];
+          final data = jsonDecode(response.body) as List<dynamic>;
+          return data.take(15).map((raw) {
+            final item = raw as Map<String, dynamic>;
+            final id = item['id'] as String?;
+            if (id == null) return null;
+            final base = item['image'] as String?;
+            return CollectorCard(
+              id: id,
+              name: item['name'] as String? ?? 'Unknown',
+              language: language,
+              localId: item['localId']?.toString() ?? '',
+              image: base == null ? null : base + '/high.webp',
+            );
+          }).whereType<CollectorCard>().toList();
+        } catch (_) {
+          // A language endpoint or individual OCR query may fail independently.
+          return <CollectorCard>[];
+        }
+      }));
+      return batches.expand((batch) => batch).toList();
+    }));
+
+    for (final languageCards in languageResults) {
+      for (final card in languageCards) {
+        if (unique.add('${card.language}:${card.id}')) cards.add(card);
+      }
+    }
+
+    if (!mounted) return false;
+    cards.sort((a, b) =>
+        scoreCardNameMatch(b.name, candidates).compareTo(
+            scoreCardNameMatch(a.name, candidates)));
+    setState(() { _results = cards.take(60).toList(); });
+    // Fetch market values automatically for the first visible candidates.
+    unawaited(Future.wait(cards.take(12).map(_loadPrice)));
+    // A broad OCR query must not stop the live camera unless its title match
+    // is strong enough to be useful.
+    return cards.any((card) => isConfidentScannerMatch(scoreCardNameMatch(card.name, candidates)));
+  }
+
+  String _priceKey(CollectorCard card) => '${card.language}:${card.id}';
+
+  Future<void> _loadPrice(CollectorCard card) async {
+    final key = _priceKey(card);
+    if (!mounted || _priceLoading.contains(key) || _prices.containsKey(key)) return;
+    setState(() => _priceLoading.add(key));
+    try {
+      final uri = Uri.https('api.tcgdex.net', '/v2/' + card.language + '/cards/' + card.id);
+      final response = await http.get(uri).timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) throw Exception('Prijsinformatie niet beschikbaar');
+      final detail = jsonDecode(response.body) as Map<String, dynamic>;
+      final pricing = detail['pricing'] as Map<String, dynamic>?;
+      final market = pricing?['cardmarket'] as Map<String, dynamic>?;
+      final trend = market?['trend'] ?? market?['avg'] ?? market?['avg30'];
+      String label;
+      if (trend is num) {
+        label = '€' + trend.toStringAsFixed(2) + ' • Cardmarket';
+      } else {
+        final player = pricing?['tcgplayer'] as Map<String, dynamic>?;
+        num? usd;
+        for (final variant in ['normal', 'holofoil', 'reverse-holofoil', '1st-edition', 'unlimited']) {
+          final data = player?[variant] as Map<String, dynamic>?;
+          final value = data?['marketPrice'] ?? data?['midPrice'];
+          if (value is num) { usd = value; break; }
+        }
+        label = usd == null
+            ? 'Geen marktprijs beschikbaar'
+            : '\$' + usd.toStringAsFixed(2) + ' • TCGplayer';
+      }
+      if (mounted) setState(() => _prices[key] = label);
+    } catch (_) {
+      if (mounted) setState(() => _prices[key] = 'Prijs niet beschikbaar');
+    } finally {
+      if (mounted) setState(() => _priceLoading.remove(key));
+    }
+  }
+
+  Future<void> _add(CollectorCard card) async {
+    final i = _collection.indexWhere((c) => c.id == card.id && c.language == card.language);
+    setState(() {
+      if (i < 0) { _collection.insert(0, card); }
+      else { _collection[i] = _collection[i].copyWith(quantity: _collection[i].quantity + 1); }
+    });
+    await _save();
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(card.name + ' toegevoegd aan je verzameling')));
+  }
+  Future<void> _quantity(CollectorCard card, int change) async {
+    final i = _collection.indexWhere((c) => c.id == card.id && c.language == card.language);
+    if (i < 0) return;
+    setState(() {
+      final q = _collection[i].quantity + change;
+      if (q <= 0) { _collection.removeAt(i); }
+      else { _collection[i] = _collection[i].copyWith(quantity: q); }
+    });
+    await _save();
+  }
+  int get _total => _collection.fold(0, (n, c) => n + c.quantity);
+  List<CollectorCard> get _visibleCollection => sortCollectorCards(
+      filterCollectorCards(_collection, _collectionQuery), _collectionSort);
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: _navy,
+    appBar: AppBar(backgroundColor: _navy, title: const Column(
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('CARD COLLECTOR', style: TextStyle(color: _white, fontWeight: FontWeight.w900, letterSpacing: 1)),
+        Text('SCAN • VERZAMEL • BEHEER', style: TextStyle(color: _gold, fontSize: 10, fontWeight: FontWeight.w800)),
+      ])),
+    body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
+      _summary(),
+      const SizedBox(height: 14),
+      _scannerPanel(),
+      const SizedBox(height: 12),
+      _visualCatalogPanel(),
+      const SizedBox(height: 14),
+      _searchPanel(),
+      if (_busy) const Padding(padding: EdgeInsets.all(20),
+        child: Center(child: CircularProgressIndicator(color: _gold))),
+      if (_message != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Text(_message!, style: const TextStyle(color: Colors.white70, fontSize: 12))),
+      if (_photo != null) Container(height: 180, margin: const EdgeInsets.only(bottom: 12),
+        decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(14),
+          image: DecorationImage(image: FileImage(_photo!), fit: BoxFit.contain))),
+      if (_ocrText != null && _ocrText!.isNotEmpty) ExpansionTile(
+        title: const Text('Herkenningstekst bekijken', style: TextStyle(color: Colors.white70, fontSize: 12)),
+        children: [SelectableText(_ocrText!, style: const TextStyle(color: Colors.white60, fontSize: 11))]),
+      if (_results.isNotEmpty) ...[
+        const Text('MOGELIJKE KAARTEN', style: TextStyle(color: _gold, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 8), ..._results.map(_resultCard),
+      ],
+      const SizedBox(height: 22),
+      Row(children: [
+        const Expanded(child: Text('MIJN VERZAMELING', style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
+        Text(_collection.length.toString() + ' uniek • ' + _total.toString() + ' totaal',
+          style: const TextStyle(color: Colors.white60, fontSize: 11)),
+      ]),
+      const SizedBox(height: 10),
+      if (_collection.isNotEmpty) ...[
+        TextField(
+          style: const TextStyle(color: _white),
+          decoration: InputDecoration(
+            hintText: 'Zoek in je verzameling…',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: _collectionQuery.isEmpty ? null : IconButton(
+              onPressed: () {
+                _collectionSearch.clear();
+                setState(() => _collectionQuery = '');
+              },
+              icon: const Icon(Icons.close_rounded),
+              tooltip: 'Zoekopdracht wissen',
+            ),
+            filled: true,
+            fillColor: _panel,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          controller: _collectionSearch,
+          onChanged: (value) => setState(() => _collectionQuery = value),
+        ),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(
+          initialValue: _collectionSort,
+          dropdownColor: _panel,
+          decoration: InputDecoration(
+            labelText: 'Sorteren op',
+            labelStyle: const TextStyle(color: Colors.white60),
+            filled: true,
+            fillColor: _panel,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          items: const [
+            DropdownMenuItem(value: 'recent', child: Text('Nieuwste eerst')),
+            DropdownMenuItem(value: 'name', child: Text('Naam A–Z')),
+            DropdownMenuItem(value: 'quantity', child: Text('Meeste exemplaren')),
+          ],
+          onChanged: (value) {
+            if (value != null) setState(() => _collectionSort = value);
+          },
+        ),
+        const SizedBox(height: 10),
+      ],
+      if (_collection.isEmpty) Container(padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18)),
+        child: const Column(children: [
+          Icon(Icons.collections_bookmark_rounded, color: _gold, size: 42),
+          SizedBox(height: 10),
+          Text('Je verzameling is nog leeg', style: TextStyle(color: _white, fontWeight: FontWeight.w800)),
+          Text('Scan een kaart of zoek op naam en voeg hem toe.',
+            textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 12)),
+        ]))
+      else if (_visibleCollection.isEmpty)
+        const Padding(
+          padding: EdgeInsets.all(18),
+          child: Text('Geen kaarten gevonden voor deze zoekopdracht.',
+            style: TextStyle(color: Colors.white60), textAlign: TextAlign.center),
+        )
+      else ..._visibleCollection.map(_collectionCard),
+    ])),
+  );
+
+  Widget _summary() => Container(padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(borderRadius: BorderRadius.circular(20),
+      gradient: const LinearGradient(colors: [Color(0xFF102B52), Color(0xFF087FE1)]),
+      border: Border.all(color: _gold.withValues(alpha: .6))),
+    child: Row(children: [
+      const Icon(Icons.style_rounded, color: _gold, size: 38), const SizedBox(width: 14),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('JOUW KAARTENCOLLECTIE', style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w800)),
+        Text(_total.toString() + ' kaarten', style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900)),
+      ])),
+      Text(_collection.length.toString() + ' soorten', style: const TextStyle(color: Colors.white, fontSize: 11)),
+    ]));
+
+  Widget _scannerPanel() => Container(padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: _blue.withValues(alpha: .6))),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Row(children: [Icon(Icons.document_scanner_rounded, color: _gold),
+        SizedBox(width: 9), Text('POKÉMON KAART SCANNEN',
+          style: TextStyle(color: _white, fontWeight: FontWeight.w900))]),
+      const SizedBox(height: 8),
+      const Text('Live camera scant automatisch. Houd één kaart recht in het kader. Je kunt ook een scherpe foto uit je galerij kiezen; meerdere tekstregels worden gecontroleerd voor een betere match.',
+        style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.4)),
+      const SizedBox(height: 14),
+      Row(children: [
+        Expanded(child: ElevatedButton.icon(onPressed: _busy ? null : () => _scan(ImageSource.camera),
+          icon: const Icon(Icons.camera_alt_rounded), label: const Text('LIVE SCANNEN'),
+          style: ElevatedButton.styleFrom(backgroundColor: _gold, foregroundColor: _navy))),
+        const SizedBox(width: 10),
+        Expanded(child: OutlinedButton.icon(onPressed: _busy ? null : () => _scan(ImageSource.gallery),
+          icon: const Icon(Icons.photo_library_rounded), label: const Text('FOTO KIEZEN'),
+          style: OutlinedButton.styleFrom(foregroundColor: _white, side: const BorderSide(color: _blue)))),
+      ]),
+    ]));
+
+  Widget _visualCatalogPanel() => Container(
+    padding: const EdgeInsets.all(15),
+    decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: _gold.withValues(alpha: .45))),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Row(children: [Icon(Icons.offline_bolt_rounded, color: _gold),
+        SizedBox(width: 9), Expanded(child: Text('ZELFSTANDIGE BEELDHERKENNING',
+          style: TextStyle(color: _white, fontWeight: FontWeight.w900, fontSize: 12)))]),
+      const SizedBox(height: 7),
+      Text(_catalogCount > 0
+          ? '$_catalogCount lokale visuele kaartkenmerken opgeslagen. Beeldvergelijking werkt daarna offline.'
+          : 'Download een compacte lokale beeldcatalogus via wifi. Daarna kan de scanner afbeeldingen vergelijken zonder betaalde AI.',
+        style: const TextStyle(color: Colors.white60, fontSize: 11, height: 1.4)),
+      if (_catalogBusy) ...[
+        const SizedBox(height: 12),
+        LinearProgressIndicator(value: _catalogProgress, color: _gold, backgroundColor: _navy),
+        const SizedBox(height: 7),
+        Text('${(_catalogProgress * 100).round()}% • ${_catalogStatus ?? 'Bezig…'}',
+          style: const TextStyle(color: _gold, fontSize: 10)),
+      ] else if (_catalogStatus != null) ...[
+        const SizedBox(height: 8),
+        Text(_catalogStatus!, style: const TextStyle(color: Colors.white70, fontSize: 10)),
+      ],
+      const SizedBox(height: 10),
+      SizedBox(width: double.infinity, child: OutlinedButton.icon(
+        onPressed: (_catalogBusy || _catalogCount > 0) ? null : _downloadVisualCatalog,
+        icon: Icon(_catalogCount > 0 ? Icons.check_circle_outline : Icons.download_rounded),
+        label: Text(_catalogCount > 0 ? 'CATALOGUS LOKAAL BESCHIKBAAR' : 'DOWNLOAD CATALOGUS VIA WIFI'),
+        style: OutlinedButton.styleFrom(foregroundColor: _gold, side: const BorderSide(color: _gold)),
+      )),
+    ]),
+  );
+  Widget _searchPanel() => Container(padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(20)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('KAARTTAAL', style: TextStyle(color: _gold, fontSize: 10, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 8),
+      DropdownButtonFormField<String>(
+        initialValue: _language, dropdownColor: _panel,
+        decoration: const InputDecoration(filled: true, border: OutlineInputBorder()),
+        items: collectorLanguages.map((l) => DropdownMenuItem(value: l.code,
+          child: Text(l.label + ' • ' + l.nativeLabel, style: const TextStyle(color: _white, fontSize: 13)))).toList(),
+        onChanged: _busy ? null : (v) { if (v != null) setState(() {
+          _language = v; _results = []; _ocrText = null;
+        }); },
+      ),
+      const SizedBox(height: 12),
+      TextField(controller: _search, style: const TextStyle(color: _white),
+        decoration: InputDecoration(hintText: 'Zoek kaartnaam',
+          prefixIcon: const Icon(Icons.search_rounded),
+          suffixIcon: IconButton(onPressed: _search.clear, icon: const Icon(Icons.close_rounded))),
+        onSubmitted: (_) => _searchCards()),
+      const SizedBox(height: 10),
+      SizedBox(width: double.infinity, child: FilledButton.icon(
+        onPressed: _busy ? null : () => _searchCards(),
+        icon: const Icon(Icons.search_rounded), label: const Text('ZOEK KAARTEN'))),
+    ]));
+
+  Widget _resultCard(CollectorCard c) => _cardRow(c, true);
+  Widget _collectionCard(CollectorCard c) => _cardRow(c, false);
+  Widget _cardRow(CollectorCard c, bool result) => Container(
+    margin: const EdgeInsets.only(bottom: 9), padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(15),
+      border: Border.all(color: const Color(0xFF29486B))),
+    child: Row(children: [
+      ClipRRect(borderRadius: BorderRadius.circular(7), child: Container(width: 58, height: 80,
+        color: _navy, child: c.image == null ? const Icon(Icons.style, color: Colors.white38)
+          : Image.network(c.image!, fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const Icon(Icons.style, color: Colors.white38)))),
+      const SizedBox(width: 11),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(c.name, style: const TextStyle(color: _white, fontWeight: FontWeight.w900)),
+        Text(c.language.toUpperCase() + ' • ' + c.id, style: const TextStyle(color: Colors.white54, fontSize: 10)),
+        if (result)
+          TextButton(
+            onPressed: _priceLoading.contains(_priceKey(c)) ? null : () => _loadPrice(c),
+            style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
+            child: Text(
+              _priceLoading.contains(_priceKey(c)) ? 'Prijs ophalen…' : (_prices[_priceKey(c)] ?? 'Bekijk marktwaarde'),
+              style: const TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w800),
+            ),
+          ),
+        if (!result) Text('Aantal: ' + c.quantity.toString(),
+          style: const TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w800)),
+      ])),
+      if (result) IconButton.filled(onPressed: () => _add(c),
+        style: IconButton.styleFrom(backgroundColor: _gold, foregroundColor: _navy),
+        icon: const Icon(Icons.add_rounded), tooltip: 'Toevoegen')
+      else ...[
+        IconButton(onPressed: () => _quantity(c, -1),
+          icon: const Icon(Icons.remove_circle_outline, color: Colors.white70), tooltip: 'Eén verwijderen'),
+        IconButton(onPressed: () => _quantity(c, 1),
+          icon: const Icon(Icons.add_circle_outline, color: _gold), tooltip: 'Exemplaar toevoegen'),
+      ],
+    ]));
+}

@@ -1,0 +1,26 @@
+name: cardarena_tcg_collector
+description: CardArena TCG Collector - multilingual card scanning and collection manager.
+publish_to: 'none'
+version: 0.1.0+1
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.0.0
+  shared_preferences: ^2.5.3
+  http: ^1.2.2
+  image_picker: ^1.1.2
+  camera: ^0.11.2+1
+  google_mlkit_text_recognition: ^0.15.0
+  connectivity_plus: ^6.1.4
+  path_provider: ^2.1.5
+  image: ^4.5.4
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/cardarena_icon.jpg
