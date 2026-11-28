@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:cardarena_collector/card_image_hash.dart';
+import 'package:cardarena_tcg_collector/card_image_hash.dart';
 
 void main() {
   group('CardImageHash', () {
