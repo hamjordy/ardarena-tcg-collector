@@ -1,31 +1,56 @@
 name: CardArena TCG Collector CI
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
-  flutter:
+  verify:
+    name: Collector — analyze, test and APK
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze
-        run: flutter analyze --no-pub
-      - name: Tests
-        run: flutter test --no-pub
+        run: flutter analyze
+      - name: Test
+        run: flutter test
       - name: Generate Android project
-        run: flutter create --platforms=android --project-name=cardarena_tcg_collector .
-      - name: Configure ML Kit Android dependencies
         run: |
-          sed -i '/dependencies {/a\    implementation "com.google.mlkit:text-recognition:16.0.1"\n    implementation "com.google.mlkit:text-recognition-japanese:16.0.1"\n    implementation "com.google.mlkit:text-recognition-korean:16.0.1"\n    implementation "com.google.mlkit:text-recognition-chinese:16.0.1"' android/app/build.gradle
+          flutter create --platforms=android --project-name cardarena_tcg_collector .
+          sed -i 's/android:label="[^"]*"/android:label="CardArena TCG Collector"/' android/app/src/main/AndroidManifest.xml
+      - name: Add camera permission
+        run: sed -i '/<application/i\    <uses-permission android:name="android.permission.CAMERA" />' android/app/src/main/AndroidManifest.xml
+      - name: Add multilingual ML Kit dependencies
+        run: |
+          cat >> android/app/build.gradle.kts <<'EOF'
+
+          dependencies {
+              implementation("com.google.mlkit:text-recognition:16.0.1")
+              implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
+              implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
+              implementation("com.google.mlkit:text-recognition-korean:16.0.1")
+          }
+          EOF
       - name: Build release APK
         run: flutter build apk --release
       - name: Upload APK
@@ -33,3 +58,4 @@ jobs:
         with:
           name: cardarena-tcg-collector-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
