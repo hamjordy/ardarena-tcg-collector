@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:cardarena_collector/collector_screen.dart';
+import 'package:cardarena_tcg_collector/collector_screen.dart';
 
 void main() {
   group('cropCardImageForOcr', () {
