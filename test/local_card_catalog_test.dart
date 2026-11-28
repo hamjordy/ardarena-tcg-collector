@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:cardarena_collector/local_card_catalog.dart';
+import 'package:cardarena_tcg_collector/local_card_catalog.dart';
 
 LocalCardMatch _match(String id, int distance, {String language = 'en'}) =>
     LocalCardMatch(
