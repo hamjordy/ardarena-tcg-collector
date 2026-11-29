@@ -15,7 +15,7 @@ void main() {
       expect(csv.startsWith('\uFEFF'), isTrue);
       final rows = csv.substring(1).split('\r\n');
       expect(rows, hasLength(3));
-      expect(rows.first, '"Type","Kaartnaam","Kaart-ID","Kaartnummer","Taal","Aantal"');
+      expect(rows.first, '"Type","Kaartnaam","Kaart-ID","Kaartnummer","Taal","Aantal","Cardmarket prijs","Cardmarket totaal"');
       expect(rows[1], '"Collectie","Eevee","set-1","12","en","3","",""');
       expect(rows[2], '"Verlanglijst","Mew","set-2","7","ja","1","",""');
     });
