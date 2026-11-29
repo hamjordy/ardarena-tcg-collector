@@ -241,6 +241,26 @@ List<CollectorCard> sortCollectorCards(
           ? byQuantity
           : a.name.toLowerCase().compareTo(b.name.toLowerCase());
     });
+  } else if (sort == 'set') {
+    String setId(CollectorCard card) {
+      final separator = card.id.lastIndexOf('-');
+      return separator > 0 ? card.id.substring(0, separator) : card.id;
+    }
+
+    sorted.sort((a, b) {
+      final bySet = setId(a).toLowerCase().compareTo(setId(b).toLowerCase());
+      if (bySet != 0) return bySet;
+      final aNumber = int.tryParse(a.localId);
+      final bNumber = int.tryParse(b.localId);
+      if (aNumber != null && bNumber != null) {
+        final byNumber = aNumber.compareTo(bNumber);
+        if (byNumber != 0) return byNumber;
+      } else {
+        final byNumber = a.localId.toLowerCase().compareTo(b.localId.toLowerCase());
+        if (byNumber != 0) return byNumber;
+      }
+      return a.language.compareTo(b.language);
+    });
   }
   // The default order is newest first, matching the collection's insert order.
   return sorted;
@@ -1299,6 +1319,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
           items: const [
             DropdownMenuItem(value: 'recent', child: Text('Nieuwste eerst')),
             DropdownMenuItem(value: 'name', child: Text('Naam A–Z')),
+            DropdownMenuItem(value: 'set', child: Text('Set & kaartnummer')),
           ],
           onChanged: (value) {
             if (value != null) setState(() => _wishlistSort = value);
@@ -1409,6 +1430,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
             DropdownMenuItem(value: 'recent', child: Text('Nieuwste eerst')),
             DropdownMenuItem(value: 'name', child: Text('Naam A–Z')),
             DropdownMenuItem(value: 'quantity', child: Text('Meeste exemplaren')),
+            DropdownMenuItem(value: 'set', child: Text('Set & kaartnummer')),
           ],
           onChanged: (value) {
             if (value != null) setState(() => _collectionSort = value);
