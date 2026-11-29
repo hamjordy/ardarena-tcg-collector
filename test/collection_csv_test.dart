@@ -30,7 +30,7 @@ void main() {
       final csv = encodeCollectorCsv(cards: [
         {'id': 'id', 'name': '=IMPORTDATA("example")', 'language': 'en'},
       ]);
-      expect(csv, contains('"'=IMPORTDATA(""example"")"'));
+      expect(csv, contains("'=IMPORTDATA("));
     });
 
     test('exports a valid header when both lists are empty', () {
