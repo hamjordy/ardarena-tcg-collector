@@ -67,10 +67,10 @@ CollectorBackupData decodeCollectionBackupData(String source) {
   }
 
   final cards = restoreRows(decoded['cards']);
-  if (cards.isEmpty) {
-    throw const FormatException('De back-up bevat geen geldige kaarten.');
-  }
   final wishlist = restoreRows(decoded['version'] == 1 ? const [] : decoded['wishlist']);
+  if (cards.isEmpty && wishlist.isEmpty) {
+    throw const FormatException('De back-up bevat geen geldige collectie- of verlanglijstkaarten.');
+  }
   for (final card in wishlist) {
     card['quantity'] = 1;
   }
