@@ -1719,15 +1719,16 @@ class _CollectorScreenState extends State<CollectorScreen> {
           child: Text(c.name, style: const TextStyle(color: _white, fontWeight: FontWeight.w900)),
         ),
         Text(c.language.toUpperCase() + ' • ' + c.id, style: const TextStyle(color: Colors.white54, fontSize: 10)),
-        if (result)
-          TextButton(
-            onPressed: _priceLoading.contains(_priceKey(c)) ? null : () => _loadPrice(c),
-            style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
-            child: Text(
-              _priceLoading.contains(_priceKey(c)) ? 'Prijs ophalen…' : (_prices[_priceKey(c)] ?? 'Bekijk marktwaarde'),
-              style: const TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w800),
-            ),
+        TextButton(
+          onPressed: _priceLoading.contains(_priceKey(c)) ? null : () => _loadPrice(c),
+          style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
+          child: Text(
+            _priceLoading.contains(_priceKey(c))
+                ? 'Prijs ophalen…'
+                : (_prices[_priceKey(c)] ?? 'Bekijk marktwaarde'),
+            style: const TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w800),
           ),
+        ),
         if (!result) Text('Aantal: ' + c.quantity.toString(),
           style: const TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w800)),
       ])),
