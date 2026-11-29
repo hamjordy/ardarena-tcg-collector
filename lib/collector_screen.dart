@@ -263,6 +263,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
   String _collectionSort = 'recent';
   String _wishlistQuery = '';
   String _wishlistSort = 'recent';
+  String _wishlistLanguageFilter = 'all';
   String _collectionLanguageFilter = 'all';
   List<CollectorCard> _results = [];
   String _language = 'en';
@@ -1008,7 +1009,10 @@ class _CollectorScreenState extends State<CollectorScreen> {
           .toList(),
       _collectionSort);
   List<CollectorCard> get _visibleWishlist => sortCollectorCards(
-      filterCollectorCards(_wishlist, _wishlistQuery), _wishlistSort);
+      filterCollectorCards(_wishlist, _wishlistQuery)
+          .where((card) => _wishlistLanguageFilter == 'all' || card.language == _wishlistLanguageFilter)
+          .toList(),
+      _wishlistSort);
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -1089,6 +1093,42 @@ class _CollectorScreenState extends State<CollectorScreen> {
             if (value != null) setState(() => _wishlistSort = value);
           },
         ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          initialValue: _wishlistLanguageFilter,
+          dropdownColor: _panel,
+          decoration: InputDecoration(
+            labelText: 'Filter verlanglijst op taal',
+            labelStyle: const TextStyle(color: Colors.white60),
+            filled: true,
+            fillColor: _panel,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          items: const [
+            DropdownMenuItem(value: 'all', child: Text('Alle talen')),
+            DropdownMenuItem(value: 'en', child: Text('Engels')),
+            DropdownMenuItem(value: 'ja', child: Text('Japans')),
+            DropdownMenuItem(value: 'ko', child: Text('Koreaans')),
+            DropdownMenuItem(value: 'zh-cn', child: Text('Vereenvoudigd Chinees')),
+          ],
+          onChanged: (value) {
+            if (value != null) setState(() => _wishlistLanguageFilter = value);
+          },
+        ),
+        if (_wishlistQuery.isNotEmpty || _wishlistLanguageFilter != 'all')
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () {
+                _wishlistSearch.clear();
+                setState(() {
+                  _wishlistQuery = '';
+                  _wishlistLanguageFilter = 'all';
+                });
+              },
+              child: const Text('Verlanglijstfilters wissen'),
+            ),
+          ),
         const SizedBox(height: 10),
         if (_visibleWishlist.isEmpty)
           const Padding(
