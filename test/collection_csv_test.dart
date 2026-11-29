@@ -27,7 +27,7 @@ void main() {
         ],
         cardmarketPrices: {'en:set-1': 2.5},
       );
-      expect(csv.substring(1).split('\\r\\n')[1],
+      expect(csv.substring(1).split('\r\n')[1],
         '"Collectie","Eevee","set-1","12","en","3","2.5","7.5"');
     });
 
