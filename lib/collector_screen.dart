@@ -833,7 +833,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
                           child: imageUrl == null
                             ? const ColoredBox(color: _navy, child: Icon(Icons.style, color: Colors.white38))
                             : Image.network(imageUrl, fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => const ColoredBox(color: _navy, child: Icon(Icons.style, color: Colors.white38))))),
+                              errorBuilder: (context, error, stackTrace) => const ColoredBox(color: _navy, child: Icon(Icons.style, color: Colors.white38))))),
                       title: Text(card.name, style: const TextStyle(color: _white, fontSize: 12, fontWeight: FontWeight.w700)),
                       subtitle: Text('Kaartnummer ${card.localId}', style: const TextStyle(color: Colors.white54, fontSize: 10)),
                     );
@@ -872,7 +872,10 @@ class _CollectorScreenState extends State<CollectorScreen> {
           child: Center(child: CircularProgressIndicator(color: _gold))),
       if (_setProgress.isNotEmpty) ...[
         const SizedBox(height: 4),
-        ..._setProgress.take(20).map((set) => Padding(
+        ..._setProgress.take(20).map((set) => InkWell(
+          onTap: () => _showMissingCards(set),
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
           padding: const EdgeInsets.only(bottom: 13),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
@@ -897,7 +900,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
             Text('${set.missingCards} kaarten nog te verzamelen',
               style: const TextStyle(color: Colors.white38, fontSize: 10)),
           ]),
-        )),
+        ))),
         if (_setProgress.length > 20)
           Text('Eerste 20 van ${_setProgress.length} sets weergegeven.',
             style: const TextStyle(color: Colors.white38, fontSize: 10)),
