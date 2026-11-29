@@ -690,7 +690,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       final cards = List<CollectorCard>.of(_collection);
       for (final card in cards) {
         if (!mounted) return;
-        await _loadPrice(card);
+        await _loadPrice(card, forceRefresh: true);
       }
       if (!mounted) return;
       final priced = cards.where((card) => _cardmarketPrices.containsKey(_priceKey(card))).length;
@@ -702,9 +702,10 @@ class _CollectorScreenState extends State<CollectorScreen> {
     }
   }
 
-  Future<void> _loadPrice(CollectorCard card) async {
+  Future<void> _loadPrice(CollectorCard card, {bool forceRefresh = false}) async {
     final key = _priceKey(card);
-    if (!mounted || _priceLoading.contains(key) || _prices.containsKey(key)) return;
+    if (!mounted || _priceLoading.contains(key) ||
+        (_prices.containsKey(key) && !forceRefresh)) return;
     setState(() => _priceLoading.add(key));
     try {
       final uri = Uri.https('api.tcgdex.net', '/v2/' + card.language + '/cards/' + card.id);
@@ -1636,7 +1637,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
                 : const Icon(Icons.price_check_rounded),
             label: Text(_collectionPricesBusy
                 ? 'PRIJZEN OPHALEN…'
-                : 'MARKTWAARDES COLLECTIE OPHALEN'),
+                : 'MARKTWAARDES COLLECTIE VERVERSEN'),
             style: OutlinedButton.styleFrom(
               foregroundColor: _gold,
               side: const BorderSide(color: _gold),
