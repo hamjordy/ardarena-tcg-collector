@@ -46,6 +46,7 @@ void main() {
       final json = jsonEncode({
         'format': collectionBackupFormat,
         'version': collectionBackupVersion,
+        'wishlist': [],
         'cards': [
           {'id': 'set-1', 'name': 'Pikachu', 'language': 'en', 'quantity': 2},
           {'id': 'set-1', 'name': 'Pikachu', 'language': 'en', 'quantity': 3},
@@ -62,6 +63,7 @@ void main() {
       final json = jsonEncode({
         'format': collectionBackupFormat,
         'version': collectionBackupVersion,
+        'wishlist': [],
         'cards': [
           {'id': '', 'name': 'Broken', 'language': 'en', 'quantity': 1},
           {'id': 'ok', 'name': 'Eevee', 'language': 'en', 'quantity': 1},
@@ -80,6 +82,7 @@ void main() {
       expect(() => decodeCollectionBackup(jsonEncode({
         'format': collectionBackupFormat,
         'version': collectionBackupVersion,
+        'wishlist': [],
         'cards': [],
       })), throwsFormatException);
     });
