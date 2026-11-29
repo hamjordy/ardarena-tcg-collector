@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'live_card_camera_screen.dart';
 import 'collection_backup.dart';
+import 'collection_csv.dart';
 import 'set_progress.dart';
 import 'set_missing_cards.dart';
 import 'collection_statistics.dart';
@@ -731,6 +732,19 @@ class _CollectorScreenState extends State<CollectorScreen> {
     );
   }
 
+  Future<void> _exportCollectionCsv() async {
+    if (_collection.isEmpty && _wishlist.isEmpty) return;
+    final csv = encodeCollectorCsv(
+      cards: _collection.map((card) => card.toJson()).toList(),
+      wishlist: _wishlist.map((card) => card.toJson()).toList(),
+    );
+    await Clipboard.setData(ClipboardData(text: csv));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Collectie en verlanglijst als CSV naar je klembord gekopieerd.')),
+    );
+  }
+
   Future<void> _importCollection() async {
     final clipboard = await Clipboard.getData('text/plain');
     if (!mounted) return;
@@ -1044,6 +1058,11 @@ class _CollectorScreenState extends State<CollectorScreen> {
           onPressed: _importCollection,
           tooltip: 'Back-up importeren',
           icon: const Icon(Icons.download_rounded, color: _gold),
+        ),
+        IconButton(
+          onPressed: _collection.isEmpty && _wishlist.isEmpty ? null : _exportCollectionCsv,
+          tooltip: 'Exporteren als CSV',
+          icon: const Icon(Icons.table_view_rounded, color: _gold),
         ),
         Text(_collection.length.toString() + ' uniek • ' + _total.toString() + ' totaal',
           style: const TextStyle(color: Colors.white60, fontSize: 11)),
