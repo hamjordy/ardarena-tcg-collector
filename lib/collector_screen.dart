@@ -752,7 +752,12 @@ class _CollectorScreenState extends State<CollectorScreen> {
       }
       if (mounted) setState(() {
         _prices[key] = label;
-        if (trend is num) _cardmarketPrices[key] = trend;
+        if (trend is num) {
+          _cardmarketPrices[key] = trend;
+        } else {
+          // Remove an older Cardmarket value when a fresh response has none.
+          _cardmarketPrices.remove(key);
+        }
         _priceUpdatedAt[key] = DateTime.now();
       });
       await _savePriceCache();
