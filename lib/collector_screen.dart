@@ -952,7 +952,38 @@ class _CollectorScreenState extends State<CollectorScreen> {
         const Padding(padding: EdgeInsets.symmetric(vertical: 10),
           child: Center(child: CircularProgressIndicator(color: _gold))),
       if (_setProgress.isNotEmpty) ...[
-        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: _navy,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: _gold.withValues(alpha: .3)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Expanded(child: Text('TOTALE SETVOORTGANG',
+                style: TextStyle(color: Colors.white70, fontSize: 10,
+                  fontWeight: FontWeight.w800))),
+              Text('${_overallSetPercent}%',
+                style: const TextStyle(color: _gold, fontSize: 16,
+                  fontWeight: FontWeight.w900)),
+            ]),
+            const SizedBox(height: 7),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: _overallSetProgress,
+                minHeight: 9,
+                backgroundColor: const Color(0xFF292A42),
+                color: _gold,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text('${_totalOwnedSetCards} van ${_totalSetCards} kaarten • ${_totalMissingSetCards} nog te verzamelen',
+              style: const TextStyle(color: Colors.white60, fontSize: 10)),
+          ]),
+        ),
+        const SizedBox(height: 10),
         DropdownButtonFormField<String>(
           initialValue: _setProgressSort,
           dropdownColor: _panel,
@@ -1037,6 +1068,14 @@ class _CollectorScreenState extends State<CollectorScreen> {
     }
     return sets;
   }
+
+  int get _totalSetCards => _setProgress.fold(0, (sum, set) => sum + set.totalCards);
+  int get _totalOwnedSetCards => _setProgress.fold(0, (sum, set) => sum + set.ownedCards);
+  int get _totalMissingSetCards => _setProgress.fold(0, (sum, set) => sum + set.missingCards);
+  double get _overallSetProgress => _totalSetCards == 0
+      ? 0
+      : (_totalOwnedSetCards / _totalSetCards).clamp(0.0, 1.0);
+  int get _overallSetPercent => (_overallSetProgress * 100).round();
 
   int get _total => _collection.fold(0, (n, c) => n + c.quantity);
   CollectorStatistics get _statistics => buildCollectorStatistics(
