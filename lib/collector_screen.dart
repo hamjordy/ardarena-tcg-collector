@@ -291,6 +291,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
   File? _photo;
   bool _busy = false;
   final Map<String, String> _prices = {};
+  final Map<String, num> _cardmarketPrices = {};
   final Set<String> _priceLoading = {};
   final _visualCatalog = LocalCardCatalog.instance;
   bool _catalogBusy = false;
@@ -672,7 +673,10 @@ class _CollectorScreenState extends State<CollectorScreen> {
             ? 'Geen marktprijs beschikbaar'
             : '\$' + usd.toStringAsFixed(2) + ' • TCGplayer';
       }
-      if (mounted) setState(() => _prices[key] = label);
+      if (mounted) setState(() {
+        _prices[key] = label;
+        if (trend is num) _cardmarketPrices[key] = trend;
+      });
     } catch (_) {
       if (mounted) setState(() => _prices[key] = 'Prijs niet beschikbaar');
     } finally {
@@ -1226,6 +1230,11 @@ class _CollectorScreenState extends State<CollectorScreen> {
   int get _overallSetPercent => (_overallSetProgress * 100).round();
 
   int get _total => _collection.fold(0, (n, c) => n + c.quantity);
+  double get _knownCardmarketValue => _collection.fold<double>(
+    0,
+    (sum, card) => sum + (_cardmarketPrices[_priceKey(card)]?.toDouble() ?? 0) * card.quantity,
+  );
+  int get _pricedCardCount => _collection.where((card) => _cardmarketPrices.containsKey(_priceKey(card))).length;
   CollectorStatistics get _statistics => buildCollectorStatistics(
     _collection.map((card) => card.toJson()).toList(),
   );
@@ -1531,6 +1540,33 @@ class _CollectorScreenState extends State<CollectorScreen> {
         const SizedBox(width: 8),
         _statTile(Icons.language_rounded, '${_statistics.languageCount}', 'Talen'),
       ]),
+      if (_pricedCardCount > 0) ...[
+        const SizedBox(height: 10),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(11),
+          decoration: BoxDecoration(
+            color: _panel,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: _gold.withValues(alpha: .35)),
+          ),
+          child: Row(children: [
+            const Icon(Icons.euro_rounded, color: _gold, size: 20),
+            const SizedBox(width: 9),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('BEKENDE CARDMARKET-WAARDE',
+                  style: TextStyle(color: Colors.white60, fontSize: 9, fontWeight: FontWeight.w800)),
+                Text('€${_knownCardmarketValue.toStringAsFixed(2)}',
+                  style: const TextStyle(color: _white, fontSize: 18, fontWeight: FontWeight.w900)),
+              ],
+            )),
+            Text('$_pricedCardCount/${_collection.length} soorten geprijsd',
+              style: const TextStyle(color: Colors.white54, fontSize: 9)),
+          ]),
+        ),
+      ],
     ]),
   );
 
