@@ -81,3 +81,22 @@ CollectorBackupData decodeCollectionBackupData(String source) {
 
 List<Map<String, dynamic>> decodeCollectionBackup(String source) =>
     decodeCollectionBackupData(source).cards;
+
+
+/// Keeps a card out of the wishlist once it is already in the collection.
+/// Card identity includes language because localized editions are distinct.
+List<Map<String, dynamic>> filterWishlistAgainstCollection(
+  List<Map<String, dynamic>> collection,
+  List<Map<String, dynamic>> wishlist,
+) {
+  final ownedKeys = collection
+      .map((card) => '${card['language']}:${card['id']}')
+      .toSet();
+  final seen = <String>{};
+  return wishlist.where((card) {
+    final key = '${card['language']}:${card['id']}';
+    if (ownedKeys.contains(key) || !seen.add(key)) return false;
+    card['quantity'] = 1;
+    return true;
+  }).toList();
+}
