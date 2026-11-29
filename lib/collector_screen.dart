@@ -769,6 +769,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
         }
       });
       await _save();
+      _refreshSetProgress();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('$count kaartsoorten uit de back-up toegevoegd.')),
