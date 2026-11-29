@@ -712,7 +712,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
   }
 
   Future<void> _exportCollection() async {
-    if (_collection.isEmpty) return;
+    if (_collection.isEmpty && _wishlist.isEmpty) return;
     final backup = encodeCollectionBackup(
       _collection.map((card) => card.toJson()).toList(),
       wishlist: _wishlist.map((card) => card.toJson()).toList(),
@@ -1023,7 +1023,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       Row(children: [
         const Expanded(child: Text('MIJN VERZAMELING', style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
         IconButton(
-          onPressed: _collection.isEmpty ? null : _exportCollection,
+          onPressed: _collection.isEmpty && _wishlist.isEmpty ? null : _exportCollection,
           tooltip: 'Back-up kopiëren',
           icon: const Icon(Icons.upload_rounded, color: _gold),
         ),
