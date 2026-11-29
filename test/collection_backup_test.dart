@@ -5,6 +5,25 @@ import 'package:cardarena_tcg_collector/collection_backup.dart';
 
 void main() {
   group('collection backup', () {
+
+    test('removes owned and duplicate cards from the wishlist', () {
+      final collection = [
+        {'id': 'same', 'name': 'Eevee', 'language': 'en', 'quantity': 2},
+        {'id': 'same', 'name': 'Eevee', 'language': 'ja', 'quantity': 1},
+      ];
+      final wishlist = [
+        {'id': 'same', 'name': 'Eevee', 'language': 'en', 'quantity': 1},
+        {'id': 'wish', 'name': 'Mew', 'language': 'en', 'quantity': 3},
+        {'id': 'wish', 'name': 'Mew', 'language': 'en', 'quantity': 1},
+        {'id': 'same', 'name': 'Eevee', 'language': 'ja', 'quantity': 1},
+      ];
+
+      final filtered = filterWishlistAgainstCollection(collection, wishlist);
+      expect(filtered, hasLength(1));
+      expect(filtered.single['id'], 'wish');
+      expect(filtered.single['quantity'], 1);
+    });
+
     test('exports and restores wishlist alongside collection', () {
       final json = encodeCollectionBackup(
         [{'id': 'set-1', 'name': 'Eevee', 'language': 'en', 'quantity': 2}],
