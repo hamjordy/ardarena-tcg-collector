@@ -293,6 +293,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
   bool _busy = false;
   final Map<String, String> _prices = {};
   final Map<String, num> _cardmarketPrices = {};
+  final Map<String, DateTime> _priceUpdatedAt = {};
   final Set<String> _priceLoading = {};
   bool _collectionPricesBusy = false;
   final _visualCatalog = LocalCardCatalog.instance;
@@ -321,12 +322,14 @@ class _CollectorScreenState extends State<CollectorScreen> {
     final cachedPrices = prefs.getString(_priceCacheKey);
     Map<String, String> restoredPriceLabels = {};
     Map<String, num> restoredCardmarketPrices = {};
+    Map<String, DateTime> restoredPriceUpdatedAt = {};
     if (cachedPrices != null) {
       try {
         final decoded = jsonDecode(cachedPrices);
         if (decoded is Map<String, dynamic>) {
           final labels = decoded['labels'];
           final values = decoded['cardmarket'];
+          final updated = decoded['updatedAt'];
           if (labels is Map) {
             restoredPriceLabels = labels.map((key, value) =>
               MapEntry(key.toString(), value.toString()));
@@ -337,6 +340,14 @@ class _CollectorScreenState extends State<CollectorScreen> {
                 result[entry.key.toString()] = entry.value as num;
                 return result;
               });
+          }
+          if (updated is Map) {
+            restoredPriceUpdatedAt = updated.entries.where((entry) => entry.value is String)
+                .fold<Map<String, DateTime>>({}, (result, entry) {
+                  final parsed = DateTime.tryParse(entry.value as String);
+                  if (parsed != null) result[entry.key.toString()] = parsed;
+                  return result;
+                });
           }
         }
       } catch (_) {
@@ -355,6 +366,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       _wishlist.addAll(restoredWishlist);
       _prices.addAll(restoredPriceLabels);
       _cardmarketPrices.addAll(restoredCardmarketPrices);
+      _priceUpdatedAt.addAll(restoredPriceUpdatedAt);
     });
   }
   Future<void> _savePriceCache() async {
@@ -362,6 +374,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
     await prefs.setString(_priceCacheKey, jsonEncode({
       'labels': _prices,
       'cardmarket': _cardmarketPrices,
+      'updatedAt': _priceUpdatedAt.map((key, value) => MapEntry(key, value.toIso8601String())),
     }));
   }
 
@@ -733,6 +746,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       if (mounted) setState(() {
         _prices[key] = label;
         if (trend is num) _cardmarketPrices[key] = trend;
+        _priceUpdatedAt[key] = DateTime.now();
       });
       await _savePriceCache();
     } catch (_) {
@@ -1293,6 +1307,19 @@ class _CollectorScreenState extends State<CollectorScreen> {
     (sum, card) => sum + (_cardmarketPrices[_priceKey(card)]?.toDouble() ?? 0) * card.quantity,
   );
   int get _pricedCardCount => _collection.where((card) => _cardmarketPrices.containsKey(_priceKey(card))).length;
+  DateTime? get _latestPriceUpdate => _priceUpdatedAt.values.isEmpty
+      ? null
+      : _priceUpdatedAt.values.reduce((a, b) => a.isAfter(b) ? a : b);
+  String get _priceUpdateLabel {
+    final updated = _latestPriceUpdate;
+    if (updated == null) return '';
+    final local = updated.toLocal();
+    final day = local.day.toString().padLeft(2, '0');
+    final month = local.month.toString().padLeft(2, '0');
+    final hour = local.hour.toString().padLeft(2, '0');
+    final minute = local.minute.toString().padLeft(2, '0');
+    return 'Prijsgegevens bijgewerkt: $day-$month-${local.year} om $hour:$minute';
+  }
   CollectorStatistics get _statistics => buildCollectorStatistics(
     _collection.map((card) => card.toJson()).toList(),
   );
@@ -1624,6 +1651,12 @@ class _CollectorScreenState extends State<CollectorScreen> {
               style: const TextStyle(color: Colors.white54, fontSize: 9)),
           ]),
         ),
+        if (_priceUpdateLabel.isNotEmpty) ...[
+          const SizedBox(height: 5),
+          Align(alignment: Alignment.centerLeft,
+            child: Text(_priceUpdateLabel,
+              style: const TextStyle(color: Colors.white54, fontSize: 10))),
+        ],
       ],
       if (_collection.isNotEmpty) ...[
         const SizedBox(height: 8),
