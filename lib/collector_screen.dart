@@ -833,7 +833,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
                           child: imageUrl == null
                             ? const ColoredBox(color: _navy, child: Icon(Icons.style, color: Colors.white38))
                             : Image.network(imageUrl, fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => const ColoredBox(color: _navy, child: Icon(Icons.style, color: Colors.white38)))),
+                              errorBuilder: (_, __, ___) => const ColoredBox(color: _navy, child: Icon(Icons.style, color: Colors.white38))))),
                       title: Text(card.name, style: const TextStyle(color: _white, fontSize: 12, fontWeight: FontWeight.w700)),
                       subtitle: Text('Kaartnummer ${card.localId}', style: const TextStyle(color: Colors.white54, fontSize: 10)),
                     );
