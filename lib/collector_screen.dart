@@ -282,6 +282,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
   bool _setsBusy = false;
   String? _setsLanguage;
   String? _setsMessage;
+  String _setProgressSort = 'completion';
 
   @override
   void initState() { super.initState(); _load(); _loadVisualCatalog(); }
@@ -951,8 +952,28 @@ class _CollectorScreenState extends State<CollectorScreen> {
         const Padding(padding: EdgeInsets.symmetric(vertical: 10),
           child: Center(child: CircularProgressIndicator(color: _gold))),
       if (_setProgress.isNotEmpty) ...[
-        const SizedBox(height: 4),
-        ..._setProgress.take(20).map((set) => InkWell(
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          initialValue: _setProgressSort,
+          dropdownColor: _panel,
+          decoration: InputDecoration(
+            labelText: 'Sets sorteren op',
+            labelStyle: const TextStyle(color: Colors.white60),
+            filled: true,
+            fillColor: _navy,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          items: const [
+            DropdownMenuItem(value: 'completion', child: Text('Meest compleet')),
+            DropdownMenuItem(value: 'missing', child: Text('Meeste ontbrekende kaarten')),
+            DropdownMenuItem(value: 'name', child: Text('Naam A–Z')),
+          ],
+          onChanged: (value) {
+            if (value != null) setState(() => _setProgressSort = value);
+          },
+        ),
+        const SizedBox(height: 10),
+        ..._visibleSetProgress.take(20).map((set) => InkWell(
           onTap: () => _showMissingCards(set),
           borderRadius: BorderRadius.circular(10),
           child: Padding(
@@ -982,7 +1003,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
           ]),
         ))),
         if (_setProgress.length > 20)
-          Text('Eerste 20 van ${_setProgress.length} sets weergegeven.',
+          Text('Eerste 20 van ${_visibleSetProgress.length} sets weergegeven.',
             style: const TextStyle(color: Colors.white38, fontSize: 10)),
       ],
       if (_setsMessage != null)
@@ -998,6 +1019,24 @@ class _CollectorScreenState extends State<CollectorScreen> {
       )),
     ]),
   );
+
+  List<CollectorSetProgress> get _visibleSetProgress {
+    final sets = List<CollectorSetProgress>.of(_setProgress);
+    if (_setProgressSort == 'name') {
+      sets.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    } else if (_setProgressSort == 'missing') {
+      sets.sort((a, b) {
+        final byMissing = b.missingCards.compareTo(a.missingCards);
+        return byMissing != 0 ? byMissing : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
+    } else {
+      sets.sort((a, b) {
+        final byCompletion = b.completionPercent.compareTo(a.completionPercent);
+        return byCompletion != 0 ? byCompletion : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
+    }
+    return sets;
+  }
 
   int get _total => _collection.fold(0, (n, c) => n + c.quantity);
   CollectorStatistics get _statistics => buildCollectorStatistics(
