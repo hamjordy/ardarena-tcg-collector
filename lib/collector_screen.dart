@@ -739,12 +739,39 @@ class _CollectorScreenState extends State<CollectorScreen> {
   }
 
   Future<void> _quantity(CollectorCard card, int change) async {
-    final i = _collection.indexWhere((c) => c.id == card.id && c.language == card.language);
+    var i = _collection.indexWhere((c) => c.id == card.id && c.language == card.language);
     if (i < 0) return;
+    final nextQuantity = _collection[i].quantity + change;
+    if (nextQuantity <= 0) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: _panel,
+          title: const Text('Kaart verwijderen?', style: TextStyle(color: _white)),
+          content: Text('Wil je ${card.name} helemaal uit je collectie verwijderen?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('ANNULEREN', style: TextStyle(color: Colors.white70)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('VERWIJDEREN', style: TextStyle(color: Colors.redAccent)),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      i = _collection.indexWhere((c) => c.id == card.id && c.language == card.language);
+      if (i < 0) return;
+    }
     setState(() {
       final q = _collection[i].quantity + change;
-      if (q <= 0) { _collection.removeAt(i); }
-      else { _collection[i] = _collection[i].copyWith(quantity: q); }
+      if (q <= 0) {
+        _collection.removeAt(i);
+      } else {
+        _collection[i] = _collection[i].copyWith(quantity: q);
+      }
     });
     await _save();
     _refreshSetProgress();
