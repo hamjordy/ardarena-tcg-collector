@@ -40,6 +40,7 @@ List<Map<String, dynamic>> decodeCollectionBackup(String source) {
       continue;
     }
     card['localId'] = card['localId'] is String ? card['localId'] : '';
+    card['image'] = card['image'] is String ? card['image'] : null;
     card['quantity'] = quantity;
     final key = '$language:$id';
     final existingIndex = positions[key];
