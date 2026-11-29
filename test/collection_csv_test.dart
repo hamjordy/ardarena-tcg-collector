@@ -16,8 +16,19 @@ void main() {
       final rows = csv.substring(1).split('\r\n');
       expect(rows, hasLength(3));
       expect(rows.first, '"Type","Kaartnaam","Kaart-ID","Kaartnummer","Taal","Aantal"');
-      expect(rows[1], '"Collectie","Eevee","set-1","12","en","3"');
-      expect(rows[2], '"Verlanglijst","Mew","set-2","7","ja","1"');
+      expect(rows[1], '"Collectie","Eevee","set-1","12","en","3","",""');
+      expect(rows[2], '"Verlanglijst","Mew","set-2","7","ja","1","",""');
+    });
+
+    test('exports Cardmarket unit and quantity values for collection cards', () {
+      final csv = encodeCollectorCsv(
+        cards: [
+          {'id': 'set-1', 'name': 'Eevee', 'localId': '12', 'language': 'en', 'quantity': 3},
+        ],
+        cardmarketPrices: {'en:set-1': 2.5},
+      );
+      expect(csv.substring(1).split('\\r\\n')[1],
+        '"Collectie","Eevee","set-1","12","en","3","2.5","7.5"');
     });
 
     test('escapes quotes and commas in card names', () {
@@ -36,7 +47,7 @@ void main() {
 
     test('exports a valid header when both lists are empty', () {
       expect(encodeCollectorCsv(cards: []),
-        '\uFEFF"Type","Kaartnaam","Kaart-ID","Kaartnummer","Taal","Aantal"');
+        '\uFEFF"Type","Kaartnaam","Kaart-ID","Kaartnummer","Taal","Aantal","Cardmarket prijs","Cardmarket totaal"');
     });
   });
 }
