@@ -900,7 +900,6 @@ class _CollectorScreenState extends State<CollectorScreen> {
     final backup = encodeCollectionBackup(
       _collection.map((card) => card.toJson()).toList(),
       wishlist: _wishlist.map((card) => card.toJson()).toList(),
-      cardmarketPrices: _cardmarketPrices,
     );
     await Clipboard.setData(ClipboardData(text: backup));
     if (!mounted) return;
@@ -914,6 +913,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
     final csv = encodeCollectorCsv(
       cards: _collection.map((card) => card.toJson()).toList(),
       wishlist: _wishlist.map((card) => card.toJson()).toList(),
+      cardmarketPrices: _cardmarketPrices,
     );
     await Clipboard.setData(ClipboardData(text: csv));
     if (!mounted) return;
