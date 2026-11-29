@@ -255,11 +255,14 @@ class CollectorScreen extends StatefulWidget {
 class _CollectorScreenState extends State<CollectorScreen> {
   final _search = TextEditingController();
   final _collectionSearch = TextEditingController();
+  final _wishlistSearch = TextEditingController();
   final _picker = ImagePicker();
   final List<CollectorCard> _collection = [];
   final List<CollectorCard> _wishlist = [];
   String _collectionQuery = '';
   String _collectionSort = 'recent';
+  String _wishlistQuery = '';
+  String _wishlistSort = 'recent';
   String _collectionLanguageFilter = 'all';
   List<CollectorCard> _results = [];
   String _language = 'en';
@@ -1004,6 +1007,8 @@ class _CollectorScreenState extends State<CollectorScreen> {
           .where((card) => _collectionLanguageFilter == 'all' || card.language == _collectionLanguageFilter)
           .toList(),
       _collectionSort);
+  List<CollectorCard> get _visibleWishlist => sortCollectorCards(
+      filterCollectorCards(_wishlist, _wishlistQuery), _wishlistSort);
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -1041,10 +1046,59 @@ class _CollectorScreenState extends State<CollectorScreen> {
         const SizedBox(height: 22),
         Row(children: [
           const Expanded(child: Text('VERLANGLIJST', style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
-          Text('${_wishlist.length} gezocht', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+          Text('${_visibleWishlist.length} van ${_wishlist.length} gezocht',
+            style: const TextStyle(color: Colors.white60, fontSize: 11)),
         ]),
         const SizedBox(height: 10),
-        ..._wishlist.map(_wishlistCard),
+        TextField(
+          controller: _wishlistSearch,
+          style: const TextStyle(color: _white),
+          decoration: InputDecoration(
+            hintText: 'Zoek op naam, kaartnummer of taal…',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: _wishlistQuery.isEmpty ? null : IconButton(
+              onPressed: () {
+                _wishlistSearch.clear();
+                setState(() => _wishlistQuery = '');
+              },
+              icon: const Icon(Icons.close_rounded),
+              tooltip: 'Zoekopdracht wissen',
+            ),
+            filled: true,
+            fillColor: _panel,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          onChanged: (value) => setState(() => _wishlistQuery = value),
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          initialValue: _wishlistSort,
+          dropdownColor: _panel,
+          decoration: InputDecoration(
+            labelText: 'Verlanglijst sorteren',
+            labelStyle: const TextStyle(color: Colors.white60),
+            filled: true,
+            fillColor: _panel,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          items: const [
+            DropdownMenuItem(value: 'recent', child: Text('Nieuwste eerst')),
+            DropdownMenuItem(value: 'name', child: Text('Naam A–Z')),
+          ],
+          onChanged: (value) {
+            if (value != null) setState(() => _wishlistSort = value);
+          },
+        ),
+        const SizedBox(height: 10),
+        if (_visibleWishlist.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(14),
+            child: Text('Geen verlanglijstkaarten gevonden.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white60, fontSize: 12)),
+          )
+        else
+          ..._visibleWishlist.map(_wishlistCard),
       ],
       const SizedBox(height: 22),
       Row(children: [
