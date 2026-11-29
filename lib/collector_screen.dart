@@ -284,6 +284,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
   String? _setsMessage;
   String _setProgressSort = 'completion';
   String _setProgressQuery = '';
+  bool _showAllSetProgress = false;
 
   @override
   void initState() { super.initState(); _load(); _loadVisualCatalog(); }
@@ -1090,7 +1091,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
           child: Text('${_visibleSetProgress.length} sets gevonden',
             style: const TextStyle(color: Colors.white54, fontSize: 10)),
         ),
-        ..._visibleSetProgress.take(20).map((set) => InkWell(
+        ..._visibleSetProgress.take(_showAllSetProgress ? _visibleSetProgress.length : 20).map((set) => InkWell(
           onTap: () => _showMissingCards(set),
           borderRadius: BorderRadius.circular(10),
           child: Padding(
@@ -1119,9 +1120,21 @@ class _CollectorScreenState extends State<CollectorScreen> {
               style: const TextStyle(color: Colors.white38, fontSize: 10)),
           ]),
         ))),
-        if (_setProgress.length > 20)
-          Text('Eerste 20 van ${_visibleSetProgress.length} sets weergegeven.',
-            style: const TextStyle(color: Colors.white38, fontSize: 10)),
+        if (_visibleSetProgress.length > 20)
+          Align(
+            alignment: Alignment.center,
+            child: TextButton.icon(
+              onPressed: () => setState(() => _showAllSetProgress = !_showAllSetProgress),
+              icon: Icon(_showAllSetProgress ? Icons.expand_less : Icons.expand_more,
+                color: _gold),
+              label: Text(
+                _showAllSetProgress
+                    ? 'TOON MINDER SETS'
+                    : 'TOON ALLE ${_visibleSetProgress.length} SETS',
+                style: const TextStyle(color: _gold, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
       ],
       if (_setsMessage != null)
         Padding(padding: const EdgeInsets.only(top: 6),
