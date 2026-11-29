@@ -23,6 +23,7 @@ const _gold = Color(0xFF42C7FF);
 const _white = Color(0xFFF1F3FF);
 const _key = 'cardarena_collection_v1';
 const _wishlistKey = 'cardarena_wishlist_v1';
+const _priceCacheKey = 'cardarena_price_cache_v1';
 
 class CollectorLanguage {
   const CollectorLanguage(this.code, this.label, this.nativeLabel);
@@ -317,6 +318,31 @@ class _CollectorScreenState extends State<CollectorScreen> {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getStringList(_key) ?? [];
     final restored = restoreCollectorCards(saved);
+    final cachedPrices = prefs.getString(_priceCacheKey);
+    Map<String, String> restoredPriceLabels = {};
+    Map<String, num> restoredCardmarketPrices = {};
+    if (cachedPrices != null) {
+      try {
+        final decoded = jsonDecode(cachedPrices);
+        if (decoded is Map<String, dynamic>) {
+          final labels = decoded['labels'];
+          final values = decoded['cardmarket'];
+          if (labels is Map) {
+            restoredPriceLabels = labels.map((key, value) =>
+              MapEntry(key.toString(), value.toString()));
+          }
+          if (values is Map) {
+            restoredCardmarketPrices = values.entries.where((entry) =>
+              entry.value is num).fold<Map<String, num>>({}, (result, entry) {
+                result[entry.key.toString()] = entry.value as num;
+                return result;
+              });
+          }
+        }
+      } catch (_) {
+        // Ignore a damaged price cache; collection data remains unaffected.
+      }
+    }
     final restoredWishlist = filterWishlistAgainstCollection(
       restored.map((card) => card.toJson()).toList(),
       restoreCollectorCards(prefs.getStringList(_wishlistKey) ?? [])
@@ -327,8 +353,18 @@ class _CollectorScreenState extends State<CollectorScreen> {
     setState(() {
       _collection.addAll(restored);
       _wishlist.addAll(restoredWishlist);
+      _prices.addAll(restoredPriceLabels);
+      _cardmarketPrices.addAll(restoredCardmarketPrices);
     });
   }
+  Future<void> _savePriceCache() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_priceCacheKey, jsonEncode({
+      'labels': _prices,
+      'cardmarket': _cardmarketPrices,
+    }));
+  }
+
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_key, _collection.map((c) => jsonEncode(c.toJson())).toList());
@@ -697,6 +733,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
         _prices[key] = label;
         if (trend is num) _cardmarketPrices[key] = trend;
       });
+      await _savePriceCache();
     } catch (_) {
       if (mounted) setState(() => _prices[key] = 'Prijs niet beschikbaar');
     } finally {
