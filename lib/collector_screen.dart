@@ -1107,27 +1107,43 @@ class _CollectorScreenState extends State<CollectorScreen> {
     ])),
   );
 
-  Widget _summary() => Container(padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(borderRadius: BorderRadius.circular(20),
-      gradient: const LinearGradient(colors: [Color(0xFF102B52), Color(0xFF087FE1)]),
-      border: Border.all(color: _gold.withValues(alpha: .6))),
-    child: Row(children: [
-      const Icon(Icons.style_rounded, color: _gold, size: 38), const SizedBox(width: 14),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('JOUW KAARTENCOLLECTIE', style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w800)),
-        Text(_total.toString() + ' kaarten', style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900)),
-      ])),
-      Text(_collection.length.toString() + ' soorten', style: const TextStyle(color: Colors.white, fontSize: 11)),
+  Widget _summary() => Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(20),
+      gradient: const LinearGradient(
+        colors: [Color(0xFF102B52), Color(0xFF087FE1)],
+      ),
+      border: Border.all(color: _gold.withValues(alpha: .6)),
+    ),
+    child: Column(children: [
+      Row(children: [
+        const Icon(Icons.style_rounded, color: _gold, size: 38),
+        const SizedBox(width: 14),
+        Expanded(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('JOUW KAARTENCOLLECTIE',
+              style: TextStyle(color: Colors.white70, fontSize: 10,
+                fontWeight: FontWeight.w800)),
+            Text('$_total kaarten',
+              style: const TextStyle(color: Colors.white, fontSize: 25,
+                fontWeight: FontWeight.w900)),
+          ],
+        )),
+        Text('${_collection.length} soorten',
+          style: const TextStyle(color: Colors.white, fontSize: 11)),
+      ]),
+      const SizedBox(height: 14),
+      Row(children: [
+        _statTile(Icons.copy_all_rounded, '${_statistics.totalCopies}', 'Exemplaren'),
+        const SizedBox(width: 8),
+        _statTile(Icons.layers_rounded, '${_statistics.setCount}', 'Sets'),
+        const SizedBox(width: 8),
+        _statTile(Icons.language_rounded, '${_statistics.languageCount}', 'Talen'),
+      ]),
     ]),
-    const SizedBox(height: 14),
-    Row(children: [
-      _statTile(Icons.copy_all_rounded, '${_statistics.totalCopies}', 'Exemplaren'),
-      const SizedBox(width: 8),
-      _statTile(Icons.layers_rounded, '${_statistics.setCount}', 'Sets'),
-      const SizedBox(width: 8),
-      _statTile(Icons.language_rounded, '${_statistics.languageCount}', 'Talen'),
-    ]),
-  ]);
+  );
 
   Widget _statTile(IconData icon, String value, String label) => Expanded(
     child: Container(
