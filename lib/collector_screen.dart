@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'live_card_camera_screen.dart';
+import 'collection_backup.dart';
+import 'package:flutter/services.dart';
 import 'local_card_catalog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
@@ -615,6 +617,76 @@ class _CollectorScreenState extends State<CollectorScreen> {
     });
     await _save();
   }
+
+  Future<void> _exportCollection() async {
+    if (_collection.isEmpty) return;
+    final backup = encodeCollectionBackup(
+      _collection.map((card) => card.toJson()).toList(),
+    );
+    await Clipboard.setData(ClipboardData(text: backup));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Back-up als JSON naar je klembord gekopieerd.')),
+    );
+  }
+
+  Future<void> _importCollection() async {
+    final clipboard = await Clipboard.getData('text/plain');
+    if (!mounted) return;
+    final source = clipboard?.text;
+    if (source == null || source.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Geen CardArena-back-up op het klembord gevonden.')),
+      );
+      return;
+    }
+    try {
+      final imported = decodeCollectionBackup(source);
+      final count = imported.length;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Back-up importeren?'),
+          content: Text('$count verschillende kaart(en) gevonden. Deze worden aan je huidige verzameling toegevoegd; bestaande aantallen worden samengevoegd.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Annuleren'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Importeren'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      setState(() {
+        for (final data in imported) {
+          final card = CollectorCard.fromJson(data);
+          final index = _collection.indexWhere(
+            (existing) => existing.id == card.id && existing.language == card.language,
+          );
+          if (index < 0) {
+            _collection.add(card);
+          } else {
+            _collection[index] = _collection[index].copyWith(
+              quantity: _collection[index].quantity + card.quantity,
+            );
+          }
+        }
+      });
+      await _save();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$count kaartsoorten uit de back-up toegevoegd.')),
+      );
+    } on FormatException catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)),
+      );
+    }
+  }
   int get _total => _collection.fold(0, (n, c) => n + c.quantity);
   List<CollectorCard> get _visibleCollection => sortCollectorCards(
       filterCollectorCards(_collection, _collectionQuery), _collectionSort);
@@ -652,6 +724,18 @@ class _CollectorScreenState extends State<CollectorScreen> {
       const SizedBox(height: 22),
       Row(children: [
         const Expanded(child: Text('MIJN VERZAMELING', style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
+        if (_collection.isNotEmpty) ...[
+          IconButton(
+            onPressed: _exportCollection,
+            tooltip: 'Back-up kopiëren',
+            icon: const Icon(Icons.upload_rounded, color: _gold),
+          ),
+          IconButton(
+            onPressed: _importCollection,
+            tooltip: 'Back-up importeren',
+            icon: const Icon(Icons.download_rounded, color: _gold),
+          ),
+        ],
         Text(_collection.length.toString() + ' uniek • ' + _total.toString() + ' totaal',
           style: const TextStyle(color: Colors.white60, fontSize: 11)),
       ]),
