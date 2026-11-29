@@ -715,6 +715,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
     if (_collection.isEmpty) return;
     final backup = encodeCollectionBackup(
       _collection.map((card) => card.toJson()).toList(),
+      wishlist: _wishlist.map((card) => card.toJson()).toList(),
     );
     await Clipboard.setData(ClipboardData(text: backup));
     if (!mounted) return;
@@ -734,13 +735,14 @@ class _CollectorScreenState extends State<CollectorScreen> {
       return;
     }
     try {
-      final imported = decodeCollectionBackup(source);
-      final count = imported.length;
+      final imported = decodeCollectionBackupData(source);
+      final count = imported.cards.length;
+      final wishlistCount = imported.wishlist.length;
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('Back-up importeren?'),
-          content: Text('$count verschillende kaart(en) gevonden. Deze worden aan je huidige verzameling toegevoegd; bestaande aantallen worden samengevoegd.'),
+          content: Text('$count kaartsoort(en) en $wishlistCount verlanglijstkaart(en) gevonden. De kaarten worden samengevoegd met je verzameling en verlanglijst.'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
@@ -755,7 +757,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       );
       if (confirmed != true || !mounted) return;
       setState(() {
-        for (final data in imported) {
+        for (final data in imported.cards) {
           final card = CollectorCard.fromJson(data);
           final index = _collection.indexWhere(
             (existing) => existing.id == card.id && existing.language == card.language,
@@ -768,12 +770,28 @@ class _CollectorScreenState extends State<CollectorScreen> {
             );
           }
         }
+        final collectionKeys = _collection
+            .map((card) => '\${card.language}:\${card.id}')
+            .toSet();
+        _wishlist.removeWhere(
+          (card) => collectionKeys.contains('\${card.language}:\${card.id}'),
+        );
+        for (final data in imported.wishlist) {
+          final card = CollectorCard.fromJson(data).copyWith(quantity: 1);
+          final key = '\${card.language}:\${card.id}';
+          if (collectionKeys.contains(key) ||
+              _wishlist.any((item) => item.language == card.language && item.id == card.id)) {
+            continue;
+          }
+          _wishlist.add(card);
+        }
       });
       await _save();
+      await _saveWishlist();
       _refreshSetProgress();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$count kaartsoorten uit de back-up toegevoegd.')),
+        SnackBar(content: Text('$count kaartsoorten en $wishlistCount verlanglijstkaarten uit de back-up verwerkt.')),
       );
     } on FormatException catch (error) {
       ScaffoldMessenger.of(context).showSnackBar(
