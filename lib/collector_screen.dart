@@ -259,6 +259,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
   final List<CollectorCard> _wishlist = [];
   String _collectionQuery = '';
   String _collectionSort = 'recent';
+  String _collectionLanguageFilter = 'all';
   List<CollectorCard> _results = [];
   String _language = 'en';
   String? _message, _ocrText;
@@ -985,7 +986,10 @@ class _CollectorScreenState extends State<CollectorScreen> {
     _collection.map((card) => card.toJson()).toList(),
   );
   List<CollectorCard> get _visibleCollection => sortCollectorCards(
-      filterCollectorCards(_collection, _collectionQuery), _collectionSort);
+      filterCollectorCards(_collection, _collectionQuery)
+          .where((card) => _collectionLanguageFilter == 'all' || card.language == _collectionLanguageFilter)
+          .toList(),
+      _collectionSort);
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -1087,6 +1091,45 @@ class _CollectorScreenState extends State<CollectorScreen> {
           },
         ),
         const SizedBox(height: 10),
+        DropdownButtonFormField<String>(
+          initialValue: _collectionLanguageFilter,
+          dropdownColor: _panel,
+          decoration: InputDecoration(
+            labelText: 'Filter op kaarttaal',
+            labelStyle: const TextStyle(color: Colors.white60),
+            filled: true,
+            fillColor: _panel,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          items: const [
+            DropdownMenuItem(value: 'all', child: Text('Alle talen')),
+            DropdownMenuItem(value: 'en', child: Text('Engels')),
+            DropdownMenuItem(value: 'ja', child: Text('Japans')),
+            DropdownMenuItem(value: 'ko', child: Text('Koreaans')),
+            DropdownMenuItem(value: 'zh-cn', child: Text('Vereenvoudigd Chinees')),
+          ],
+          onChanged: (value) {
+            if (value != null) setState(() => _collectionLanguageFilter = value);
+          },
+        ),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: Text(
+            '${_visibleCollection.length} van ${_collection.length} kaartsoorten zichtbaar',
+            style: const TextStyle(color: Colors.white54, fontSize: 11),
+          )),
+          if (_collectionQuery.isNotEmpty || _collectionLanguageFilter != 'all')
+            TextButton(
+              onPressed: () {
+                _collectionSearch.clear();
+                setState(() {
+                  _collectionQuery = '';
+                  _collectionLanguageFilter = 'all';
+                });
+              },
+              child: const Text('Filters wissen'),
+            ),
+        ]),
       ],
       if (_collection.isEmpty) Container(padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18)),
