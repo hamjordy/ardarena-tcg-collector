@@ -1330,18 +1330,67 @@ class _CollectorScreenState extends State<CollectorScreen> {
         icon: const Icon(Icons.favorite_rounded, color: Colors.pinkAccent)),
     ]),
   );
+  Future<void> _showCardDetails(CollectorCard card) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _panel,
+        title: Text(card.name, style: const TextStyle(color: _white)),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (card.image != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(card.image!, height: 260, fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const SizedBox(height: 120,
+                    child: Icon(Icons.style_rounded, color: Colors.white38, size: 48))),
+              )
+            else
+              const SizedBox(height: 120,
+                child: Icon(Icons.style_rounded, color: Colors.white38, size: 48)),
+            const SizedBox(height: 16),
+            _detailRow('Kaart-ID', card.id),
+            _detailRow('Kaartnummer', card.localId.isEmpty ? 'Onbekend' : card.localId),
+            _detailRow('Taal', card.language.toUpperCase()),
+            _detailRow('Aantal in verzameling', card.quantity.toString()),
+          ]),
+        ),
+        actions: [TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('SLUITEN', style: TextStyle(color: _gold)),
+        )],
+      ),
+    );
+  }
+
+  Widget _detailRow(String label, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Row(children: [
+      Expanded(child: Text(label, style: const TextStyle(color: Colors.white60, fontSize: 12))),
+      const SizedBox(width: 12),
+      Flexible(child: Text(value, textAlign: TextAlign.end,
+        style: const TextStyle(color: _white, fontSize: 12, fontWeight: FontWeight.w700))),
+    ]),
+  );
+
   Widget _cardRow(CollectorCard c, bool result) => Container(
     margin: const EdgeInsets.only(bottom: 9), padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(15),
       border: Border.all(color: const Color(0xFF29486B))),
     child: Row(children: [
-      ClipRRect(borderRadius: BorderRadius.circular(7), child: Container(width: 58, height: 80,
-        color: _navy, child: c.image == null ? const Icon(Icons.style, color: Colors.white38)
-          : Image.network(c.image!, fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => const Icon(Icons.style, color: Colors.white38)))),
+      GestureDetector(
+        onTap: () => _showCardDetails(c),
+        child: ClipRRect(borderRadius: BorderRadius.circular(7), child: Container(width: 58, height: 80,
+          color: _navy, child: c.image == null ? const Icon(Icons.style, color: Colors.white38)
+            : Image.network(c.image!, fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const Icon(Icons.style, color: Colors.white38)))),
+      ),
       const SizedBox(width: 11),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(c.name, style: const TextStyle(color: _white, fontWeight: FontWeight.w900)),
+        InkWell(
+          onTap: () => _showCardDetails(c),
+          child: Text(c.name, style: const TextStyle(color: _white, fontWeight: FontWeight.w900)),
+        ),
         Text(c.language.toUpperCase() + ' • ' + c.id, style: const TextStyle(color: Colors.white54, fontSize: 10)),
         if (result)
           TextButton(
