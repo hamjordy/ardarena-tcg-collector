@@ -296,6 +296,8 @@ class _CollectorScreenState extends State<CollectorScreen> {
   final Map<String, DateTime> _priceUpdatedAt = {};
   final Set<String> _priceLoading = {};
   bool _collectionPricesBusy = false;
+  int _collectionPriceProgress = 0;
+  int _collectionPriceTotal = 0;
   final _visualCatalog = LocalCardCatalog.instance;
   bool _catalogBusy = false;
   double _catalogProgress = 0;
@@ -698,12 +700,17 @@ class _CollectorScreenState extends State<CollectorScreen> {
 
   Future<void> _loadCollectionPrices() async {
     if (_collectionPricesBusy || _collection.isEmpty) return;
-    setState(() => _collectionPricesBusy = true);
+    final cards = List<CollectorCard>.of(_collection);
+    setState(() {
+      _collectionPricesBusy = true;
+      _collectionPriceProgress = 0;
+      _collectionPriceTotal = cards.length;
+    });
     try {
-      final cards = List<CollectorCard>.of(_collection);
       for (final card in cards) {
         if (!mounted) return;
         await _loadPrice(card, forceRefresh: true);
+        if (mounted) setState(() => _collectionPriceProgress++);
       }
       if (!mounted) return;
       final priced = cards.where((card) => _cardmarketPrices.containsKey(_priceKey(card))).length;
@@ -1658,6 +1665,15 @@ class _CollectorScreenState extends State<CollectorScreen> {
               style: const TextStyle(color: Colors.white54, fontSize: 10))),
         ],
       ],
+      if (_collectionPricesBusy) ...[
+        const SizedBox(height: 8),
+        LinearProgressIndicator(
+          value: _collectionPriceTotal == 0 ? null
+              : _collectionPriceProgress / _collectionPriceTotal,
+          backgroundColor: _navy,
+          color: _gold,
+        ),
+      ],
       if (_collection.isNotEmpty) ...[
         const SizedBox(height: 8),
         SizedBox(
@@ -1669,7 +1685,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2, color: _gold))
                 : const Icon(Icons.price_check_rounded),
             label: Text(_collectionPricesBusy
-                ? 'PRIJZEN OPHALEN…'
+                ? 'PRIJZEN OPHALEN $_collectionPriceProgress/$_collectionPriceTotal…'
                 : 'MARKTWAARDES COLLECTIE VERVERSEN'),
             style: OutlinedButton.styleFrom(
               foregroundColor: _gold,
