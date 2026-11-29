@@ -285,7 +285,12 @@ class _CollectorScreenState extends State<CollectorScreen> {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getStringList(_key) ?? [];
     final restored = restoreCollectorCards(saved);
-    final restoredWishlist = restoreCollectorCards(prefs.getStringList(_wishlistKey) ?? []);
+    final restoredWishlist = filterWishlistAgainstCollection(
+      restored.map((card) => card.toJson()).toList(),
+      restoreCollectorCards(prefs.getStringList(_wishlistKey) ?? [])
+          .map((card) => card.toJson())
+          .toList(),
+    ).map(CollectorCard.fromJson).toList();
     if (!mounted) return;
     setState(() {
       _collection.addAll(restored);
