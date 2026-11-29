@@ -35,5 +35,5 @@ String encodeCollectorCsv({
       1,
     ]);
   }
-  return rows.map((row) => row.map(cell).join(',')).join('\r\n');
+  // Excel on Windows otherwise often misreads UTF-8 card names and accents.\n  return '\uFEFF' + rows.map((row) => row.map(cell).join(',')).join('\r\n');
 }
