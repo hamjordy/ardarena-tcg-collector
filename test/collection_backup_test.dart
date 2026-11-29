@@ -5,6 +5,33 @@ import 'package:cardarena_tcg_collector/collection_backup.dart';
 
 void main() {
   group('collection backup', () {
+    test('exports and restores wishlist alongside collection', () {
+      final json = encodeCollectionBackup(
+        [{'id': 'set-1', 'name': 'Eevee', 'language': 'en', 'quantity': 2}],
+        wishlist: [
+          {'id': 'set-2', 'name': 'Mew', 'language': 'en', 'quantity': 1},
+          {'id': 'set-1', 'name': 'Eevee', 'language': 'en', 'quantity': 1},
+        ],
+      );
+      final backup = decodeCollectionBackupData(json);
+      expect(backup.cards.single['name'], 'Eevee');
+      expect(backup.wishlist.single['name'], 'Mew');
+      expect(backup.wishlist.single['quantity'], 1);
+    });
+
+    test('continues to import legacy version 1 backups without a wishlist', () {
+      final legacy = jsonEncode({
+        'format': collectionBackupFormat,
+        'version': 1,
+        'cards': [
+          {'id': 'old-1', 'name': 'Pikachu', 'language': 'en', 'quantity': 1},
+        ],
+      });
+      final backup = decodeCollectionBackupData(legacy);
+      expect(backup.cards.single['name'], 'Pikachu');
+      expect(backup.wishlist, isEmpty);
+    });
+
     test('exports a versioned JSON file payload and restores cards', () {
       final json = encodeCollectionBackup([
         {'id': 'sv1-25', 'name': 'Pikachu', 'language': 'en', 'localId': '25', 'quantity': 2},
@@ -12,7 +39,7 @@ void main() {
       final decoded = decodeCollectionBackup(json);
       expect(decoded.single['name'], 'Pikachu');
       expect(decoded.single['quantity'], 2);
-      expect(jsonDecode(json)['version'], 1);
+      expect(jsonDecode(json)['version'], collectionBackupVersion);
     });
 
     test('merges duplicate cards but keeps language editions separate', () {
