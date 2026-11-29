@@ -699,6 +699,40 @@ class _CollectorScreenState extends State<CollectorScreen> {
     )));
   }
 
+  Future<void> _clearWishlist() async {
+    if (_wishlist.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _panel,
+        title: const Text('Verlanglijst leegmaken?', style: TextStyle(color: _white)),
+        content: Text('Weet je zeker dat je alle ${_wishlist.length} kaarten uit je verlanglijst wilt verwijderen? Je verzameling blijft behouden.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('ANNULEREN'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('LEEGMAKEN'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _wishlist.clear();
+      _wishlistQuery = '';
+      _wishlistLanguageFilter = 'all';
+      _wishlistSearch.clear();
+    });
+    await _saveWishlist();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Je verlanglijst is leeggemaakt.')),
+    );
+  }
+
   Future<void> _moveWishlistToCollection(CollectorCard card) async {
     await _add(card);
   }
@@ -1184,6 +1218,11 @@ class _CollectorScreenState extends State<CollectorScreen> {
           const Expanded(child: Text('VERLANGLIJST', style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
           Text('${_visibleWishlist.length} van ${_wishlist.length} gezocht',
             style: const TextStyle(color: Colors.white60, fontSize: 11)),
+          IconButton(
+            tooltip: 'Verlanglijst leegmaken',
+            onPressed: _wishlist.isEmpty ? null : _clearWishlist,
+            icon: const Icon(Icons.delete_sweep_rounded, color: Colors.white60),
+          ),
         ]),
         const SizedBox(height: 10),
         TextField(
