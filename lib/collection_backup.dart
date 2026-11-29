@@ -74,8 +74,8 @@ CollectorBackupData decodeCollectionBackupData(String source) {
   for (final card in wishlist) {
     card['quantity'] = 1;
   }
-  final collectionKeys = cards.map((card) => '\${card['language']}:\${card['id']}').toSet();
-  wishlist.removeWhere((card) => collectionKeys.contains('\${card['language']}:\${card['id']}'));
+  final collectionKeys = cards.map((card) => '${card['language']}:${card['id']}').toSet();
+  wishlist.removeWhere((card) => collectionKeys.contains('${card['language']}:${card['id']}'));
   return CollectorBackupData(cards: cards, wishlist: wishlist);
 }
 
