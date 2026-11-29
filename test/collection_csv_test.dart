@@ -12,7 +12,7 @@ void main() {
           {'id': 'set-2', 'name': 'Mew', 'localId': '7', 'language': 'ja'},
         ],
       );
-      final rows = csv.split('\r\n');
+      expect(csv.startsWith('\uFEFF'), isTrue);\n      final rows = csv.substring(1).split('\r\n');
       expect(rows, hasLength(3));
       expect(rows.first, '"Type","Kaartnaam","Kaart-ID","Kaartnummer","Taal","Aantal"');
       expect(rows[1], '"Collectie","Eevee","set-1","12","en","3"');
