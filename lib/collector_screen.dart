@@ -5,6 +5,7 @@ import 'live_card_camera_screen.dart';
 import 'collection_backup.dart';
 import 'set_progress.dart';
 import 'set_missing_cards.dart';
+import 'collection_statistics.dart';
 import 'package:flutter/services.dart';
 import 'local_card_catalog.dart';
 import 'package:material_ui/material_ui.dart';
@@ -980,6 +981,9 @@ class _CollectorScreenState extends State<CollectorScreen> {
   );
 
   int get _total => _collection.fold(0, (n, c) => n + c.quantity);
+  CollectorStatistics get _statistics => buildCollectorStatistics(
+    _collection.map((card) => card.toJson()).toList(),
+  );
   List<CollectorCard> get _visibleCollection => sortCollectorCards(
       filterCollectorCards(_collection, _collectionQuery), _collectionSort);
 
@@ -1114,7 +1118,34 @@ class _CollectorScreenState extends State<CollectorScreen> {
         Text(_total.toString() + ' kaarten', style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900)),
       ])),
       Text(_collection.length.toString() + ' soorten', style: const TextStyle(color: Colors.white, fontSize: 11)),
-    ]));
+    ]),
+    const SizedBox(height: 14),
+    Row(children: [
+      _statTile(Icons.copy_all_rounded, '${_statistics.totalCopies}', 'Exemplaren'),
+      const SizedBox(width: 8),
+      _statTile(Icons.layers_rounded, '${_statistics.setCount}', 'Sets'),
+      const SizedBox(width: 8),
+      _statTile(Icons.language_rounded, '${_statistics.languageCount}', 'Talen'),
+    ]),
+  ]);
+
+  Widget _statTile(IconData icon, String value, String label) => Expanded(
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+      decoration: BoxDecoration(
+        color: _panel,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _blue.withValues(alpha: .35)),
+      ),
+      child: Column(children: [
+        Icon(icon, color: _gold, size: 18),
+        const SizedBox(height: 5),
+        Text(value, style: const TextStyle(
+          color: _white, fontSize: 17, fontWeight: FontWeight.w900)),
+        Text(label, style: const TextStyle(color: Colors.white60, fontSize: 10)),
+      ]),
+    ),
+  );
 
   Widget _scannerPanel() => Container(padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(20),
