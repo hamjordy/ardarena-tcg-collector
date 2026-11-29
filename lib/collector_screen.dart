@@ -771,14 +771,14 @@ class _CollectorScreenState extends State<CollectorScreen> {
           }
         }
         final collectionKeys = _collection
-            .map((card) => '\${card.language}:\${card.id}')
+            .map((card) => '${card.language}:${card.id}')
             .toSet();
         _wishlist.removeWhere(
-          (card) => collectionKeys.contains('\${card.language}:\${card.id}'),
+          (card) => collectionKeys.contains('${card.language}:${card.id}'),
         );
         for (final data in imported.wishlist) {
           final card = CollectorCard.fromJson(data).copyWith(quantity: 1);
-          final key = '\${card.language}:\${card.id}';
+          final key = '${card.language}:${card.id}';
           if (collectionKeys.contains(key) ||
               _wishlist.any((item) => item.language == card.language && item.id == card.id)) {
             continue;
