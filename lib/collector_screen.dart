@@ -825,7 +825,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
                   itemBuilder: (context, index) {
                     final card = missing[index];
                     final imageUrl = card.image == null ? null :
-                      card.image!.replaceFirst(RegExp('/+$'), '') + '/low.webp';
+                      (card.image!.endsWith('/') ? card.image!.substring(0, card.image!.length - 1) : card.image!) + '/low.webp';
                     return ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
                       leading: ClipRRect(borderRadius: BorderRadius.circular(5),
