@@ -283,6 +283,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
   String? _setsLanguage;
   String? _setsMessage;
   String _setProgressSort = 'completion';
+  String _setProgressQuery = '';
 
   @override
   void initState() { super.initState(); _load(); _loadVisualCatalog(); }
@@ -952,6 +953,24 @@ class _CollectorScreenState extends State<CollectorScreen> {
         const Padding(padding: EdgeInsets.symmetric(vertical: 10),
           child: Center(child: CircularProgressIndicator(color: _gold))),
       if (_setProgress.isNotEmpty) ...[
+        TextField(
+          style: const TextStyle(color: _white, fontSize: 12),
+          decoration: InputDecoration(
+            hintText: 'Zoek een set op naam of code…',
+            hintStyle: const TextStyle(color: Colors.white38, fontSize: 12),
+            prefixIcon: const Icon(Icons.search_rounded, color: _gold),
+            suffixIcon: _setProgressQuery.isEmpty ? null : IconButton(
+              tooltip: 'Setzoekopdracht wissen',
+              onPressed: () => setState(() => _setProgressQuery = ''),
+              icon: const Icon(Icons.close_rounded, color: Colors.white60),
+            ),
+            filled: true,
+            fillColor: _navy,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          onChanged: (value) => setState(() => _setProgressQuery = value),
+        ),
+        const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -1004,6 +1023,11 @@ class _CollectorScreenState extends State<CollectorScreen> {
           },
         ),
         const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text('${_visibleSetProgress.length} sets gevonden',
+            style: const TextStyle(color: Colors.white54, fontSize: 10)),
+        ),
         ..._visibleSetProgress.take(20).map((set) => InkWell(
           onTap: () => _showMissingCards(set),
           borderRadius: BorderRadius.circular(10),
@@ -1052,7 +1076,9 @@ class _CollectorScreenState extends State<CollectorScreen> {
   );
 
   List<CollectorSetProgress> get _visibleSetProgress {
-    final sets = List<CollectorSetProgress>.of(_setProgress);
+    final needle = _setProgressQuery.trim().toLowerCase();
+    final sets = _setProgress.where((set) => needle.isEmpty ||
+      set.name.toLowerCase().contains(needle) || set.id.toLowerCase().contains(needle)).toList();
     if (_setProgressSort == 'name') {
       sets.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     } else if (_setProgressSort == 'missing') {
