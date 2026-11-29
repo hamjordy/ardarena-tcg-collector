@@ -285,7 +285,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
   @override
   void initState() { super.initState(); _load(); _loadVisualCatalog(); }
   @override
-  void dispose() { _search.dispose(); _collectionSearch.dispose(); super.dispose(); }
+  void dispose() { _search.dispose(); _collectionSearch.dispose(); _wishlistSearch.dispose(); super.dispose(); }
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
