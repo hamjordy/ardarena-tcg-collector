@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'live_card_camera_screen.dart';
 import 'collection_backup.dart';
+import 'set_progress.dart';
 import 'package:flutter/services.dart';
 import 'local_card_catalog.dart';
 import 'package:material_ui/material_ui.dart';
@@ -268,6 +269,10 @@ class _CollectorScreenState extends State<CollectorScreen> {
   double _catalogProgress = 0;
   int _catalogCount = 0;
   String? _catalogStatus;
+  List<CollectorSetProgress> _setProgress = [];
+  bool _setsBusy = false;
+  String? _setsLanguage;
+  String? _setsMessage;
 
   @override
   void initState() { super.initState(); _load(); _loadVisualCatalog(); }
@@ -288,6 +293,40 @@ class _CollectorScreenState extends State<CollectorScreen> {
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_key, _collection.map((c) => jsonEncode(c.toJson())).toList());
+  }
+
+  Future<void> _loadSetProgress() async {
+    if (_setsBusy) return;
+    setState(() {
+      _setsBusy = true;
+      _setsMessage = null;
+    });
+    try {
+      final uri = Uri.https('api.tcgdex.net', '/v2/$_language/sets');
+      final response = await http.get(uri).timeout(const Duration(seconds: 25));
+      if (response.statusCode != 200) {
+        throw Exception('Setdatabase: HTTP ${response.statusCode}');
+      }
+      final decoded = jsonDecode(response.body);
+      if (decoded is! List) throw const FormatException('Ongeldige setdatabase.');
+      final progress = buildCollectorSetProgress(
+        decoded,
+        _collection.map((card) => card.toJson()).toList(),
+        language: _language,
+      );
+      if (!mounted) return;
+      setState(() {
+        _setProgress = progress;
+        _setsLanguage = _language;
+        _setsMessage = progress.isEmpty
+            ? 'Geen sets gevonden voor deze taal.'
+            : '${progress.length} sets geladen. Voortgang wordt automatisch bijgewerkt.';
+      });
+    } catch (error) {
+      if (mounted) setState(() => _setsMessage = 'Setoverzicht laden mislukt: $error');
+    } finally {
+      if (mounted) setState(() => _setsBusy = false);
+    }
   }
 
   Future<void> _loadVisualCatalog() async {
@@ -726,6 +765,74 @@ class _CollectorScreenState extends State<CollectorScreen> {
       );
     }
   }
+  Widget _setProgressPanel() => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        const Expanded(child: Text('SETVOORTGANG',
+          style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
+        if (_setsLanguage != null)
+          Text(_setsLanguage!.toUpperCase(),
+            style: const TextStyle(color: Colors.white54, fontSize: 10)),
+        IconButton(
+          onPressed: _setsBusy ? null : _loadSetProgress,
+          tooltip: 'Setvoortgang vernieuwen',
+          icon: Icon(_setsBusy ? Icons.sync : Icons.refresh_rounded, color: _gold),
+        ),
+      ]),
+      if (_setProgress.isEmpty && !_setsBusy)
+        const Text('Bekijk per uitbreiding hoeveel kaarten je al hebt.',
+          style: TextStyle(color: Colors.white60, fontSize: 12)),
+      if (_setsBusy)
+        const Padding(padding: EdgeInsets.symmetric(vertical: 10),
+          child: Center(child: CircularProgressIndicator(color: _gold))),
+      if (_setProgress.isNotEmpty) ...[
+        const SizedBox(height: 4),
+        ..._setProgress.take(20).map((set) => Padding(
+          padding: const EdgeInsets.only(bottom: 13),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(set.name,
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: _white, fontSize: 12, fontWeight: FontWeight.w800))),
+              Text('${set.ownedCards}/${set.totalCards}',
+                style: const TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w800)),
+              const SizedBox(width: 8),
+              Text('${set.completionPercent}%',
+                style: const TextStyle(color: Colors.white60, fontSize: 10)),
+            ]),
+            const SizedBox(height: 5),
+            ClipRRect(borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: set.progress,
+                minHeight: 7,
+                backgroundColor: const Color(0xFF292A42),
+                color: _gold,
+              )),
+            const SizedBox(height: 3),
+            Text('${set.missingCards} kaarten nog te verzamelen',
+              style: const TextStyle(color: Colors.white38, fontSize: 10)),
+          ]),
+        )),
+        if (_setProgress.length > 20)
+          Text('Eerste 20 van ${_setProgress.length} sets weergegeven.',
+            style: const TextStyle(color: Colors.white38, fontSize: 10)),
+      ],
+      if (_setsMessage != null)
+        Padding(padding: const EdgeInsets.only(top: 6),
+          child: Text(_setsMessage!, style: const TextStyle(color: Colors.white54, fontSize: 10))),
+      const SizedBox(height: 8),
+      SizedBox(width: double.infinity, child: OutlinedButton.icon(
+        onPressed: _setsBusy ? null : _loadSetProgress,
+        icon: const Icon(Icons.auto_graph_rounded),
+        label: Text(_setProgress.isEmpty ? 'LAAD SETOVERZICHT' : 'VERNIEUW SETOVERZICHT'),
+        style: OutlinedButton.styleFrom(foregroundColor: _gold,
+          side: const BorderSide(color: _gold)),
+      )),
+    ]),
+  );
+
   int get _total => _collection.fold(0, (n, c) => n + c.quantity);
   List<CollectorCard> get _visibleCollection => sortCollectorCards(
       filterCollectorCards(_collection, _collectionQuery), _collectionSort);
@@ -740,6 +847,8 @@ class _CollectorScreenState extends State<CollectorScreen> {
       ])),
     body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
       _summary(),
+      const SizedBox(height: 14),
+      _setProgressPanel(),
       const SizedBox(height: 14),
       _scannerPanel(),
       const SizedBox(height: 12),
@@ -926,7 +1035,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
         items: collectorLanguages.map((l) => DropdownMenuItem(value: l.code,
           child: Text(l.label + ' • ' + l.nativeLabel, style: const TextStyle(color: _white, fontSize: 13)))).toList(),
         onChanged: _busy ? null : (v) { if (v != null) setState(() {
-          _language = v; _results = []; _ocrText = null;
+          _language = v; _results = []; _ocrText = null; _setProgress = []; _setsLanguage = null; _setsMessage = null;
         }); },
       ),
       const SizedBox(height: 12),
