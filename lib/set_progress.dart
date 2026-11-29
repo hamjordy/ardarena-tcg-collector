@@ -12,8 +12,8 @@ class CollectorSetProgress {
   final int totalCards;
   final int ownedCards;
 
-  int get missingCards => (totalCards - ownedCards).clamp(0, totalCards);
-  double get progress => totalCards <= 0 ? 0 : (ownedCards / totalCards).clamp(0.0, 1.0);
+  int get missingCards => (totalCards - ownedCards).clamp(0, totalCards).toInt();
+  double get progress => totalCards <= 0 ? 0.0 : (ownedCards / totalCards).clamp(0.0, 1.0).toDouble();
   int get completionPercent => (progress * 100).round();
 }
 
