@@ -724,18 +724,16 @@ class _CollectorScreenState extends State<CollectorScreen> {
       const SizedBox(height: 22),
       Row(children: [
         const Expanded(child: Text('MIJN VERZAMELING', style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
-        if (_collection.isNotEmpty) ...[
-          IconButton(
-            onPressed: _exportCollection,
-            tooltip: 'Back-up kopiëren',
-            icon: const Icon(Icons.upload_rounded, color: _gold),
-          ),
-          IconButton(
-            onPressed: _importCollection,
-            tooltip: 'Back-up importeren',
-            icon: const Icon(Icons.download_rounded, color: _gold),
-          ),
-        ],
+        IconButton(
+          onPressed: _collection.isEmpty ? null : _exportCollection,
+          tooltip: 'Back-up kopiëren',
+          icon: const Icon(Icons.upload_rounded, color: _gold),
+        ),
+        IconButton(
+          onPressed: _importCollection,
+          tooltip: 'Back-up importeren',
+          icon: const Icon(Icons.download_rounded, color: _gold),
+        ),
         Text(_collection.length.toString() + ' uniek • ' + _total.toString() + ' totaal',
           style: const TextStyle(color: Colors.white60, fontSize: 11)),
       ]),
