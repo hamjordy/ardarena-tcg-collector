@@ -861,9 +861,37 @@ class _CollectorScreenState extends State<CollectorScreen> {
                 return const Center(child: Text('Fantastisch! Je hebt alle kaarten uit deze set.',
                   style: TextStyle(color: _gold, fontWeight: FontWeight.w800), textAlign: TextAlign.center));
               }
+              final notWishlisted = missing.where((card) => !_isWishlisted(CollectorCard(
+                id: card.id, name: card.name, language: _language,
+                localId: card.localId, image: card.image == null ? null :
+                  (card.image!.endsWith('/') ? card.image!.substring(0, card.image!.length - 1) : card.image!) + '/low.webp',
+              ))).length;
               return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${missing.length} kaarten nog te verzamelen',
-                  style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                Row(children: [
+                  Expanded(child: Text('${missing.length} kaarten nog te verzamelen',
+                    style: const TextStyle(color: Colors.white70, fontSize: 12))),
+                  TextButton.icon(
+                    onPressed: notWishlisted == 0 ? null : () async {
+                      final additions = missing.map((card) {
+                        final imageUrl = card.image == null ? null :
+                          (card.image!.endsWith('/') ? card.image!.substring(0, card.image!.length - 1) : card.image!) + '/low.webp';
+                        return CollectorCard(id: card.id, name: card.name, language: _language,
+                          localId: card.localId, image: imageUrl);
+                      }).where((card) => !_isWishlisted(card)).toList();
+                      setState(() {
+                        _wishlist.addAll(additions.map((card) => card.copyWith(quantity: 1)));
+                      });
+                      await _saveWishlist();
+                      if (!mounted) return;
+                      setDialogState(() {});
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text('${additions.length} ontbrekende kaarten toegevoegd aan je verlanglijst.'),
+                      ));
+                    },
+                    icon: const Icon(Icons.favorite_rounded, size: 16),
+                    label: const Text('Alles toevoegen'),
+                  ),
+                ]),
                 const SizedBox(height: 10),
                 Expanded(child: ListView.separated(
                   itemCount: missing.length,
