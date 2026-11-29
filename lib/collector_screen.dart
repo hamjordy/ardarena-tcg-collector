@@ -270,6 +270,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
   int _catalogCount = 0;
   String? _catalogStatus;
   List<CollectorSetProgress> _setProgress = [];
+  List<dynamic> _rawSets = [];
   bool _setsBusy = false;
   String? _setsLanguage;
   String? _setsMessage;
@@ -316,6 +317,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       );
       if (!mounted) return;
       setState(() {
+        _rawSets = List<dynamic>.from(decoded);
         _setProgress = progress;
         _setsLanguage = _language;
         _setsMessage = progress.isEmpty
@@ -656,6 +658,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       (item) => item.id == card.id && item.language == card.language,
     );
     if (removedFromWishlist) await _saveWishlist();
+    _refreshSetProgress();
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(card.name + ' toegevoegd aan je verzameling')));
   }
@@ -694,6 +697,17 @@ class _CollectorScreenState extends State<CollectorScreen> {
       else { _collection[i] = _collection[i].copyWith(quantity: q); }
     });
     await _save();
+    _refreshSetProgress();
+  }
+
+  void _refreshSetProgress() {
+    if (_setsLanguage == null || _setsLanguage != _language || _rawSets.isEmpty) return;
+    final progress = buildCollectorSetProgress(
+      _rawSets,
+      _collection.map((card) => card.toJson()).toList(),
+      language: _setsLanguage!,
+    );
+    if (mounted) setState(() => _setProgress = progress);
   }
 
   Future<void> _exportCollection() async {
@@ -1035,7 +1049,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
         items: collectorLanguages.map((l) => DropdownMenuItem(value: l.code,
           child: Text(l.label + ' • ' + l.nativeLabel, style: const TextStyle(color: _white, fontSize: 13)))).toList(),
         onChanged: _busy ? null : (v) { if (v != null) setState(() {
-          _language = v; _results = []; _ocrText = null; _setProgress = []; _setsLanguage = null; _setsMessage = null;
+          _language = v; _results = []; _ocrText = null; _setProgress = []; _rawSets = []; _setsLanguage = null; _setsMessage = null;
         }); },
       ),
       const SizedBox(height: 12),
