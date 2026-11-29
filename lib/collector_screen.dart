@@ -796,7 +796,8 @@ class _CollectorScreenState extends State<CollectorScreen> {
     }();
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
         backgroundColor: _panel,
         title: Text(set.name, style: const TextStyle(color: _white, fontWeight: FontWeight.w900)),
         content: SizedBox(width: 460, height: 440,
@@ -836,6 +837,41 @@ class _CollectorScreenState extends State<CollectorScreen> {
                               errorBuilder: (context, error, stackTrace) => const ColoredBox(color: _navy, child: Icon(Icons.style, color: Colors.white38))))),
                       title: Text(card.name, style: const TextStyle(color: _white, fontSize: 12, fontWeight: FontWeight.w700)),
                       subtitle: Text('Kaartnummer ${card.localId}', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                      trailing: IconButton(
+                        tooltip: _isWishlisted(CollectorCard(
+                          id: card.id,
+                          name: card.name,
+                          language: _language,
+                          localId: card.localId,
+                          image: imageUrl,
+                        )) ? 'Van verlanglijst verwijderen' : 'Op verlanglijst zetten',
+                        icon: Icon(
+                          _isWishlisted(CollectorCard(
+                            id: card.id,
+                            name: card.name,
+                            language: _language,
+                            localId: card.localId,
+                            image: imageUrl,
+                          )) ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                          color: _isWishlisted(CollectorCard(
+                            id: card.id,
+                            name: card.name,
+                            language: _language,
+                            localId: card.localId,
+                            image: imageUrl,
+                          )) ? Colors.pinkAccent : _gold,
+                        ),
+                        onPressed: () async {
+                          await _toggleWishlist(CollectorCard(
+                            id: card.id,
+                            name: card.name,
+                            language: _language,
+                            localId: card.localId,
+                            image: imageUrl,
+                          ));
+                          setDialogState(() {});
+                        },
+                      ),
                     );
                   },
                 )),
@@ -845,6 +881,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(dialogContext),
           child: const Text('SLUITEN', style: TextStyle(color: _gold)))],
+      ),
       ),
     );
   }
