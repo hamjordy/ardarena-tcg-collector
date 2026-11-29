@@ -1,59 +1,83 @@
 import 'dart:convert';
 
 const collectionBackupFormat = 'cardarena-collector-backup';
-const collectionBackupVersion = 1;
+const collectionBackupVersion = 2;
 
-/// Encodes a portable, versioned JSON backup of a card collection.
-String encodeCollectionBackup(List<Map<String, dynamic>> cards) {
+class CollectorBackupData {
+  const CollectorBackupData({required this.cards, required this.wishlist});
+  final List<Map<String, dynamic>> cards;
+  final List<Map<String, dynamic>> wishlist;
+}
+
+String encodeCollectionBackup(
+  List<Map<String, dynamic>> cards, {
+  List<Map<String, dynamic>> wishlist = const [],
+}) {
   return const JsonEncoder.withIndent('  ').convert({
     'format': collectionBackupFormat,
     'version': collectionBackupVersion,
     'exportedAt': DateTime.now().toUtc().toIso8601String(),
     'cards': cards,
+    'wishlist': wishlist,
   });
 }
 
-/// Validates a backup and merges duplicate language/card-id entries.
-/// Unknown formats and versions are rejected instead of silently importing data.
-List<Map<String, dynamic>> decodeCollectionBackup(String source) {
+/// Validates and restores a backup. Version 1 remains supported for older backups.
+CollectorBackupData decodeCollectionBackupData(String source) {
   final decoded = jsonDecode(source);
   if (decoded is! Map<String, dynamic> ||
       decoded['format'] != collectionBackupFormat ||
-      decoded['version'] != collectionBackupVersion ||
-      decoded['cards'] is! List) {
+      (decoded['version'] != 1 && decoded['version'] != collectionBackupVersion) ||
+      decoded['cards'] is! List ||
+      (decoded['version'] == collectionBackupVersion && decoded['wishlist'] is! List)) {
     throw const FormatException('Dit is geen geldige CardArena-back-up.');
   }
 
-  final restored = <Map<String, dynamic>>[];
-  final positions = <String, int>{};
-  for (final raw in decoded['cards'] as List) {
-    if (raw is! Map) continue;
-    final card = Map<String, dynamic>.from(raw);
-    final id = card['id'];
-    final name = card['name'];
-    final language = card['language'];
-    final quantity = card['quantity'] ?? 1;
-    if (id is! String || id.trim().isEmpty ||
-        name is! String || name.trim().isEmpty ||
-        language is! String || language.trim().isEmpty ||
-        quantity is! int || quantity < 1) {
-      continue;
+  List<Map<String, dynamic>> restoreRows(Object? rawRows) {
+    final restored = <Map<String, dynamic>>[];
+    final positions = <String, int>{};
+    if (rawRows is! List) return restored;
+    for (final raw in rawRows) {
+      if (raw is! Map) continue;
+      final card = Map<String, dynamic>.from(raw);
+      final id = card['id'];
+      final name = card['name'];
+      final language = card['language'];
+      final quantity = card['quantity'] ?? 1;
+      if (id is! String || id.trim().isEmpty ||
+          name is! String || name.trim().isEmpty ||
+          language is! String || language.trim().isEmpty ||
+          quantity is! int || quantity < 1) {
+        continue;
+      }
+      card['localId'] = card['localId'] is String ? card['localId'] : '';
+      card['image'] = card['image'] is String ? card['image'] : null;
+      card['quantity'] = quantity;
+      final key = '$language:$id';
+      final existingIndex = positions[key];
+      if (existingIndex == null) {
+        positions[key] = restored.length;
+        restored.add(card);
+      } else {
+        final existing = restored[existingIndex];
+        existing['quantity'] = (existing['quantity'] as int) + quantity;
+      }
     }
-    card['localId'] = card['localId'] is String ? card['localId'] : '';
-    card['image'] = card['image'] is String ? card['image'] : null;
-    card['quantity'] = quantity;
-    final key = '$language:$id';
-    final existingIndex = positions[key];
-    if (existingIndex == null) {
-      positions[key] = restored.length;
-      restored.add(card);
-    } else {
-      final existing = restored[existingIndex];
-      existing['quantity'] = (existing['quantity'] as int) + quantity;
-    }
+    return restored;
   }
-  if (restored.isEmpty) {
+
+  final cards = restoreRows(decoded['cards']);
+  if (cards.isEmpty) {
     throw const FormatException('De back-up bevat geen geldige kaarten.');
   }
-  return restored;
+  final wishlist = restoreRows(decoded['version'] == 1 ? const [] : decoded['wishlist']);
+  for (final card in wishlist) {
+    card['quantity'] = 1;
+  }
+  final collectionKeys = cards.map((card) => '\${card['language']}:\${card['id']}').toSet();
+  wishlist.removeWhere((card) => collectionKeys.contains('\${card['language']}:\${card['id']}'));
+  return CollectorBackupData(cards: cards, wishlist: wishlist);
 }
+
+List<Map<String, dynamic>> decodeCollectionBackup(String source) =>
+    decodeCollectionBackupData(source).cards;
