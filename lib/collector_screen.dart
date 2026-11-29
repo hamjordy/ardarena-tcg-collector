@@ -18,6 +18,7 @@ const _blue = Color(0xFF9B6BFF);
 const _gold = Color(0xFF42C7FF);
 const _white = Color(0xFFF1F3FF);
 const _key = 'cardarena_collection_v1';
+const _wishlistKey = 'cardarena_wishlist_v1';
 
 class CollectorLanguage {
   const CollectorLanguage(this.code, this.label, this.nativeLabel);
@@ -252,6 +253,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
   final _collectionSearch = TextEditingController();
   final _picker = ImagePicker();
   final List<CollectorCard> _collection = [];
+  final List<CollectorCard> _wishlist = [];
   String _collectionQuery = '';
   String _collectionSort = 'recent';
   List<CollectorCard> _results = [];
@@ -276,8 +278,12 @@ class _CollectorScreenState extends State<CollectorScreen> {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getStringList(_key) ?? [];
     final restored = restoreCollectorCards(saved);
+    final restoredWishlist = restoreCollectorCards(prefs.getStringList(_wishlistKey) ?? []);
     if (!mounted) return;
-    setState(() => _collection.addAll(restored));
+    setState(() {
+      _collection.addAll(restored);
+      _wishlist.addAll(restoredWishlist);
+    });
   }
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
@@ -607,6 +613,35 @@ class _CollectorScreenState extends State<CollectorScreen> {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(card.name + ' toegevoegd aan je verzameling')));
   }
+  Future<void> _saveWishlist() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_wishlistKey, _wishlist.map((c) => jsonEncode(c.toJson())).toList());
+  }
+
+  bool _isWishlisted(CollectorCard card) => _wishlist.any(
+    (item) => item.id == card.id && item.language == card.language,
+  );
+
+  Future<void> _toggleWishlist(CollectorCard card) async {
+    final index = _wishlist.indexWhere((item) => item.id == card.id && item.language == card.language);
+    setState(() {
+      if (index >= 0) { _wishlist.removeAt(index); }
+      else { _wishlist.insert(0, card.copyWith(quantity: 1)); }
+    });
+    await _saveWishlist();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+      index >= 0 ? '${card.name} verwijderd uit je verlanglijst' : '${card.name} toegevoegd aan je verlanglijst',
+    )));
+  }
+
+  Future<void> _moveWishlistToCollection(CollectorCard card) async {
+    await _add(card);
+    if (!mounted) return;
+    setState(() => _wishlist.removeWhere((item) => item.id == card.id && item.language == card.language));
+    await _saveWishlist();
+  }
+
   Future<void> _quantity(CollectorCard card, int change) async {
     final i = _collection.indexWhere((c) => c.id == card.id && c.language == card.language);
     if (i < 0) return;
@@ -720,6 +755,15 @@ class _CollectorScreenState extends State<CollectorScreen> {
       if (_results.isNotEmpty) ...[
         const Text('MOGELIJKE KAARTEN', style: TextStyle(color: _gold, fontWeight: FontWeight.w900)),
         const SizedBox(height: 8), ..._results.map(_resultCard),
+      ],
+      if (_wishlist.isNotEmpty) ...[
+        const SizedBox(height: 22),
+        Row(children: [
+          const Expanded(child: Text('VERLANGLIJST', style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
+          Text('${_wishlist.length} gezocht', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+        ]),
+        const SizedBox(height: 10),
+        ..._wishlist.map(_wishlistCard),
       ],
       const SizedBox(height: 22),
       Row(children: [
@@ -895,6 +939,29 @@ class _CollectorScreenState extends State<CollectorScreen> {
 
   Widget _resultCard(CollectorCard c) => _cardRow(c, true);
   Widget _collectionCard(CollectorCard c) => _cardRow(c, false);
+  Widget _wishlistCard(CollectorCard c) => Container(
+    margin: const EdgeInsets.only(bottom: 9), padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(15),
+      border: Border.all(color: const Color(0xFF29486B))),
+    child: Row(children: [
+      ClipRRect(borderRadius: BorderRadius.circular(7), child: Container(width: 58, height: 80,
+        color: _navy, child: c.image == null ? const Icon(Icons.style, color: Colors.white38)
+          : Image.network(c.image!, fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const Icon(Icons.style, color: Colors.white38)))),
+      const SizedBox(width: 11),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(c.name, style: const TextStyle(color: _white, fontWeight: FontWeight.w900)),
+        Text('${c.language.toUpperCase()} • ${c.id}', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+        const Text('Nog gezocht', style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w800)),
+      ])),
+      IconButton(onPressed: () => _moveWishlistToCollection(c),
+        tooltip: 'Gevonden: toevoegen aan verzameling',
+        icon: const Icon(Icons.add_circle_rounded, color: _gold)),
+      IconButton(onPressed: () => _toggleWishlist(c),
+        tooltip: 'Verwijderen van verlanglijst',
+        icon: const Icon(Icons.favorite_rounded, color: Colors.pinkAccent)),
+    ]),
+  );
   Widget _cardRow(CollectorCard c, bool result) => Container(
     margin: const EdgeInsets.only(bottom: 9), padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(15),
@@ -920,10 +987,17 @@ class _CollectorScreenState extends State<CollectorScreen> {
         if (!result) Text('Aantal: ' + c.quantity.toString(),
           style: const TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w800)),
       ])),
-      if (result) IconButton.filled(onPressed: () => _add(c),
-        style: IconButton.styleFrom(backgroundColor: _gold, foregroundColor: _navy),
-        icon: const Icon(Icons.add_rounded), tooltip: 'Toevoegen')
-      else ...[
+      if (result) ...[
+        IconButton(
+          onPressed: () => _toggleWishlist(c),
+          tooltip: _isWishlisted(c) ? 'Verlanglijst verwijderen' : 'Op verlanglijst zetten',
+          icon: Icon(_isWishlisted(c) ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            color: _isWishlisted(c) ? Colors.pinkAccent : Colors.white70),
+        ),
+        IconButton.filled(onPressed: () => _add(c),
+          style: IconButton.styleFrom(backgroundColor: _gold, foregroundColor: _navy),
+          icon: const Icon(Icons.add_rounded), tooltip: 'Toevoegen'),
+      ] else ...[
         IconButton(onPressed: () => _quantity(c, -1),
           icon: const Icon(Icons.remove_circle_outline, color: Colors.white70), tooltip: 'Eén verwijderen'),
         IconButton(onPressed: () => _quantity(c, 1),
