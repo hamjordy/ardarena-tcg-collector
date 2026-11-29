@@ -293,6 +293,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
   final Map<String, String> _prices = {};
   final Map<String, num> _cardmarketPrices = {};
   final Set<String> _priceLoading = {};
+  bool _collectionPricesBusy = false;
   final _visualCatalog = LocalCardCatalog.instance;
   bool _catalogBusy = false;
   double _catalogProgress = 0;
@@ -645,6 +646,25 @@ class _CollectorScreenState extends State<CollectorScreen> {
   }
 
   String _priceKey(CollectorCard card) => '${card.language}:${card.id}';
+
+  Future<void> _loadCollectionPrices() async {
+    if (_collectionPricesBusy || _collection.isEmpty) return;
+    setState(() => _collectionPricesBusy = true);
+    try {
+      final cards = List<CollectorCard>.of(_collection);
+      for (final card in cards) {
+        if (!mounted) return;
+        await _loadPrice(card);
+      }
+      if (!mounted) return;
+      final priced = cards.where((card) => _cardmarketPrices.containsKey(_priceKey(card))).length;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Prijscontrole klaar: $priced van ${cards.length} kaartsoorten hebben een Cardmarket-prijs.'),
+      ));
+    } finally {
+      if (mounted) setState(() => _collectionPricesBusy = false);
+    }
+  }
 
   Future<void> _loadPrice(CollectorCard card) async {
     final key = _priceKey(card);
@@ -1565,6 +1585,26 @@ class _CollectorScreenState extends State<CollectorScreen> {
             Text('$_pricedCardCount/${_collection.length} soorten geprijsd',
               style: const TextStyle(color: Colors.white54, fontSize: 9)),
           ]),
+        ),
+      ],
+      if (_collection.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: _collectionPricesBusy ? null : _loadCollectionPrices,
+            icon: _collectionPricesBusy
+                ? const SizedBox(width: 16, height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: _gold))
+                : const Icon(Icons.price_check_rounded),
+            label: Text(_collectionPricesBusy
+                ? 'PRIJZEN OPHALEN…'
+                : 'MARKTWAARDES COLLECTIE OPHALEN'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _gold,
+              side: const BorderSide(color: _gold),
+            ),
+          ),
         ),
       ],
     ]),
