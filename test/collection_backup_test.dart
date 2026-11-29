@@ -19,6 +19,18 @@ void main() {
       expect(backup.wishlist.single['quantity'], 1);
     });
 
+    test('imports a wishlist-only version 2 backup', () {
+      final json = encodeCollectionBackup(
+        const [],
+        wishlist: [
+          {'id': 'wish-1', 'name': 'Mew', 'language': 'en', 'quantity': 1},
+        ],
+      );
+      final backup = decodeCollectionBackupData(json);
+      expect(backup.cards, isEmpty);
+      expect(backup.wishlist.single['name'], 'Mew');
+    });
+
     test('continues to import legacy version 1 backups without a wishlist', () {
       final legacy = jsonEncode({
         'format': collectionBackupFormat,
@@ -72,7 +84,7 @@ void main() {
       expect(decodeCollectionBackup(json).single['name'], 'Eevee');
     });
 
-    test('rejects unknown formats, versions, and empty valid collections', () {
+    test('rejects unknown formats, versions, and backups with no valid rows', () {
       expect(() => decodeCollectionBackup('{}'), throwsFormatException);
       expect(() => decodeCollectionBackup(jsonEncode({
         'format': collectionBackupFormat,
