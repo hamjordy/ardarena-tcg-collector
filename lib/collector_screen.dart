@@ -610,6 +610,10 @@ class _CollectorScreenState extends State<CollectorScreen> {
       else { _collection[i] = _collection[i].copyWith(quantity: _collection[i].quantity + 1); }
     });
     await _save();
+    final removedFromWishlist = _wishlist.removeWhere(
+      (item) => item.id == card.id && item.language == card.language,
+    ) > 0;
+    if (removedFromWishlist) await _saveWishlist();
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(card.name + ' toegevoegd aan je verzameling')));
   }
@@ -637,9 +641,6 @@ class _CollectorScreenState extends State<CollectorScreen> {
 
   Future<void> _moveWishlistToCollection(CollectorCard card) async {
     await _add(card);
-    if (!mounted) return;
-    setState(() => _wishlist.removeWhere((item) => item.id == card.id && item.language == card.language));
-    await _saveWishlist();
   }
 
   Future<void> _quantity(CollectorCard card, int change) async {
