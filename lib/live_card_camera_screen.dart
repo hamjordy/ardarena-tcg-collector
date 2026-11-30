@@ -4,8 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// Live preview that periodically takes a high-resolution frame for card OCR.
 class LiveCardCameraScreen extends StatefulWidget {
-  const LiveCardCameraScreen({super.key, required this.onFrame});
+  const LiveCardCameraScreen({super.key, required this.onFrame, required this.translate});
   final Future<bool> Function(String path) onFrame;
+  final String Function(String key) translate;
 
   @override
   State<LiveCardCameraScreen> createState() => _LiveCardCameraScreenState();
@@ -13,6 +14,8 @@ class LiveCardCameraScreen extends StatefulWidget {
 
 class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
     with WidgetsBindingObserver {
+  String _t(String key) => widget.translate(key);
+
   CameraController? _controller;
   bool _initializing = false;
   Timer? _timer;
@@ -44,7 +47,7 @@ class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
     final controller = _controller;
     _controller = null;
     if (mounted) {
-      setState(() => _status = 'Camera gepauzeerd. Hervatten…');
+      setState(() => _status = _t('Camera gepauzeerd. Hervatten…'));
     }
     if (controller != null) unawaited(controller.dispose());
   }
@@ -55,7 +58,7 @@ class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
     CameraController? pendingController;
     try {
       final cameras = await availableCameras();
-      if (cameras.isEmpty) throw Exception('Geen camera gevonden.');
+      if (cameras.isEmpty) throw Exception(_t('Geen camera gevonden.'));
       final camera = cameras.firstWhere(
         (c) => c.lensDirection == CameraLensDirection.back,
         orElse: () => cameras.first,
@@ -92,7 +95,7 @@ class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
       _torchEnabled = torchEnabled;
       _error = null;
       setState(() => _status =
-          'Richt de kaart volledig in het kader. Zet licht alleen aan als de foto te donker is.');
+          _t('Richt de kaart volledig in het kader. Zet licht alleen aan als de foto te donker is.'));
       _timer = Timer.periodic(const Duration(milliseconds: 3200), (_) => _captureAndScan());
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
@@ -114,7 +117,7 @@ class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
     if (_initializing || !mounted) return;
     setState(() {
       _error = null;
-      _status = 'Camera opnieuw voorbereiden…';
+      _status = _t('Camera opnieuw voorbereiden…');
     });
     await _initialize();
   }
@@ -134,10 +137,10 @@ class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
       await controller.setFocusPoint(_focusPoint);
       await controller.setExposurePoint(_focusPoint);
       if (mounted) setState(() => _status =
-          'Scherpstelling aangepast. Houd de kaart even stil.');
+          _t('Scherpstelling aangepast. Houd de kaart even stil.'));
     } catch (_) {
       if (mounted) setState(() =>
-          _status = 'Tik om scherp te stellen wordt niet ondersteund door deze camera.');
+          _status = _t('Tik om scherp te stellen wordt niet ondersteund door deze camera.'));
     }
   }
 
@@ -150,11 +153,11 @@ class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
       if (mounted) setState(() {
         _torchEnabled = enable;
         _status = enable
-            ? 'Zaklamp aan. Richt de kaart in het kader.'
-            : 'Zaklamp uit. Richt de kaart in het kader.';
+            ? _t('Zaklamp aan. Richt de kaart in het kader.')
+            : _t('Zaklamp uit. Richt de kaart in het kader.');
       });
     } catch (_) {
-      if (mounted) setState(() => _status = 'Zaklamp wordt niet ondersteund door deze camera.');
+      if (mounted) setState(() => _status = _t('Zaklamp wordt niet ondersteund door deze camera.'));
     }
   }
 
@@ -174,7 +177,7 @@ class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
       await Future<void>.delayed(const Duration(milliseconds: 450));
       final photo = await controller.takePicture();
       if (!mounted) return;
-      setState(() => _status = 'Kaart wordt automatisch herkend…');
+      setState(() => _status = _t('Kaart wordt automatisch herkend…'));
       final found = await widget.onFrame(photo.path);
       if (!mounted) return;
       _hasAttemptedScan = true;
@@ -182,10 +185,10 @@ class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
         _timer?.cancel();
         Navigator.of(context).pop(true);
       } else {
-        setState(() => _status = 'Nog geen kaartmatch. Houd de kaart volledig in beeld; de scanner probeert het automatisch opnieuw.');
+        setState(() => _status = _t('Nog geen kaartmatch. Houd de kaart volledig in beeld; de scanner probeert het automatisch opnieuw.'));
       }
     } catch (e) {
-      if (mounted) setState(() => _status = 'Scannen opnieuw proberen…');
+      if (mounted) setState(() => _status = _t('Scannen opnieuw proberen…'));
     } finally {
       _capturing = false;
     }
@@ -207,7 +210,7 @@ class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: const Text('Live kaartscanner'),
+        title: Text(_t('Live kaartscanner')),
       ),
       body: _error != null
           ? Center(child: Padding(
@@ -215,14 +218,14 @@ class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Camera niet beschikbaar: $_error',
+                  Text('${_t('Camera niet beschikbaar')}: $_error',
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Colors.white)),
                   const SizedBox(height: 16),
                   FilledButton.icon(
                     onPressed: _initializing ? null : _retryCamera,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('OPNIEUW PROBEREN'),
+                    label: Text(_t('OPNIEUW PROBEREN')),
                   ),
                 ],
               ),
@@ -277,7 +280,7 @@ class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
                                   child: OutlinedButton.icon(
                                     onPressed: _capturing ? null : _toggleTorch,
                                     icon: Icon(_torchEnabled ? Icons.flashlight_off : Icons.flashlight_on),
-                                    label: Text(_torchEnabled ? 'LICHT UIT' : 'LICHT AAN'),
+                                    label: Text(_torchEnabled ? _t('LICHT UIT') : _t('LICHT AAN')),
                                   ),
                                 ),
                                 const SizedBox(width: 10),
@@ -285,7 +288,7 @@ class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
                                   child: FilledButton.icon(
                                     onPressed: _capturing ? null : _captureAndScan,
                                     icon: const Icon(Icons.center_focus_strong),
-                                    label: const Text('SCAN NU'),
+                                    label: Text(_t('SCAN NU')),
                                   ),
                                 ),
                               ],
@@ -302,7 +305,7 @@ class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
                                           Navigator.of(context).pop(false);
                                         },
                                   icon: const Icon(Icons.view_list_rounded),
-                                  label: const Text('BEKIJK HERKENDE SUGGESTIES'),
+                                  label: Text(_t('BEKIJK HERKENDE SUGGESTIES')),
                                   style: TextButton.styleFrom(
                                     foregroundColor: const Color(0xFF42C7FF),
                                   ),
