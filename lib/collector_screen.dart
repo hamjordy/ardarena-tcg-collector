@@ -1438,7 +1438,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       indicatorColor: _blue.withValues(alpha: .24),
       selectedIndex: _selectedPage,
       onDestinationSelected: (index) => setState(() => _selectedPage = index),
-      destinations: const [
+      destinations: [
         NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard_rounded), label: _t('Home')),
         NavigationDestination(icon: Icon(Icons.document_scanner_outlined), selectedIcon: Icon(Icons.document_scanner_rounded), label: _t('Scanner')),
         NavigationDestination(icon: Icon(Icons.collections_bookmark_outlined), selectedIcon: Icon(Icons.collections_bookmark_rounded), label: _t('Collection')),
