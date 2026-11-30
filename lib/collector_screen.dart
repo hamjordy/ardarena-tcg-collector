@@ -1198,7 +1198,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
     decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18)),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        const Expanded(child: Text(_t('SETVOORTGANG'),
+        Expanded(child: Text(_t('SETVOORTGANG'),
           style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
         if (_setsLanguage != null)
           Text(_setsLanguage!.toUpperCase(),
@@ -1210,7 +1210,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
         ),
       ]),
       if (_setProgress.isEmpty && !_setsBusy)
-        const Text(_t('Bekijk per uitbreiding hoeveel kaarten je al hebt.'),
+        Text(_t('Bekijk per uitbreiding hoeveel kaarten je al hebt.'),
           style: TextStyle(color: Colors.white60, fontSize: 12)),
       if (_setsBusy)
         const Padding(padding: EdgeInsets.symmetric(vertical: 10),
@@ -1243,7 +1243,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              const Expanded(child: Text(_t('TOTALE SETVOORTGANG'),
+              Expanded(child: Text(_t('TOTALE SETVOORTGANG'),
                 style: TextStyle(color: Colors.white70, fontSize: 10,
                   fontWeight: FontWeight.w800))),
               Text('${_overallSetPercent}%',
@@ -1276,7 +1276,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
             fillColor: _navy,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
-          items: const [
+          items: [
             DropdownMenuItem(value: 'completion', child: Text(_t('Meest compleet'))),
             DropdownMenuItem(value: 'missing', child: Text(_t('Meeste ontbrekende kaarten'))),
             DropdownMenuItem(value: 'name', child: Text('Naam A–Z')),
@@ -1461,7 +1461,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
     const SizedBox(height: 14),
     _setProgressPanel(),
     const SizedBox(height: 18),
-    const Text(_t('SNEL NAAR'), style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+    Text(_t('SNEL NAAR'), style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
     const SizedBox(height: 10),
     _dashboardAction(Icons.document_scanner_rounded, _t('Live kaartscanner'), _t('Herken kaarten met je camera'), 1),
     _dashboardAction(Icons.collections_bookmark_rounded, _t('Mijn verzameling'), '${_collection.length} unieke kaartsoorten', 2),
@@ -1506,12 +1506,12 @@ class _CollectorScreenState extends State<CollectorScreen> {
       ),
     ),
     if (_ocrText != null && _ocrText!.isNotEmpty) ExpansionTile(
-      title: const Text(_t('Herkenningstekst bekijken'), style: TextStyle(color: Colors.white70, fontSize: 12)),
+      title: Text(_t('Herkenningstekst bekijken'), style: TextStyle(color: Colors.white70, fontSize: 12)),
       children: [SelectableText(_ocrText!, style: const TextStyle(color: Colors.white60, fontSize: 11))],
     ),
     if (_results.isNotEmpty) ...[
       const SizedBox(height: 8),
-      const Text(_t('MOGELIJKE KAARTEN'), style: TextStyle(color: _gold, fontWeight: FontWeight.w900)),
+      Text(_t('MOGELIJKE KAARTEN'), style: TextStyle(color: _gold, fontWeight: FontWeight.w900)),
       const SizedBox(height: 8),
       ..._results.map(_resultCard),
     ],
@@ -1759,7 +1759,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
             Expanded(child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(_t('BEKENDE CARDMARKET-WAARDE'),
+                Text(_t('BEKENDE CARDMARKET-WAARDE'),
                   style: TextStyle(color: Colors.white60, fontSize: 9, fontWeight: FontWeight.w800)),
                 Text('€${_knownCardmarketValue.toStringAsFixed(2)}',
                   style: const TextStyle(color: _white, fontSize: 18, fontWeight: FontWeight.w900)),
@@ -1853,7 +1853,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
     decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18),
       border: Border.all(color: _gold.withValues(alpha: .45))),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Row(children: [Icon(Icons.offline_bolt_rounded, color: _gold),
+      Row(children: [Icon(Icons.offline_bolt_rounded, color: _gold),
         SizedBox(width: 9), Expanded(child: Text(_t('ZELFSTANDIGE BEELDHERKENNING'),
           style: TextStyle(color: _white, fontWeight: FontWeight.w900, fontSize: 12)))]),
       const SizedBox(height: 7),
