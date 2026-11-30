@@ -22,6 +22,26 @@ void main() {
     });
   });
 
+  group('cropCardTitleForOcr', () {
+    test('isolates and enlarges the card title area for OCR', () {
+      final source = img.Image(width: 800, height: 1200);
+      final cropped = cropCardTitleForOcr(source);
+
+      expect(cropped.width, 1600);
+      expect(cropped.height, greaterThan(400));
+      expect(cropped.height, lessThan(900));
+    });
+
+    test('keeps title OCR image dimensions within safe limits', () {
+      final source = img.Image(width: 400, height: 800);
+      final cropped = cropCardTitleForOcr(source, targetWidth: 100);
+
+      expect(cropped.width, 320);
+      expect(cropped.height, greaterThan(100));
+      expect(cropped.height, lessThan(300));
+    });
+  });
+
   group('extractCardSearchCandidates', () {
     test('keeps likely card titles and filters card metadata and rules text', () {
       final candidates = extractCardSearchCandidates('''
