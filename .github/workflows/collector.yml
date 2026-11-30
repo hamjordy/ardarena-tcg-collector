@@ -79,7 +79,6 @@ jobs:
               <foreground android:drawable="@drawable/ic_launcher_foreground" />
           </adaptive-icon>
           EOF
-          sed -i 's/android:label="[^"]*"/android:label="CardArena TCG Collector" android:icon="@mipmap\/ic_launcher"/' android/app/src/main/AndroidManifest.xml
       - name: Add camera permission
         run: sed -i '/<application/i\    <uses-permission android:name="android.permission.CAMERA" />' android/app/src/main/AndroidManifest.xml
       - name: Add multilingual ML Kit dependencies
