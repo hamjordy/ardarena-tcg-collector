@@ -24,7 +24,7 @@ const _white = Color(0xFFF1F3FF);
 const _key = 'cardarena_collection_v1';
 const _wishlistKey = 'cardarena_wishlist_v1';
 const _priceCacheKey = 'cardarena_price_cache_v1';
-const Map<String, Map<String, String>> _appTranslations = {"nl":{"Home":"Home","Scanner":"Scanner","Collection":"Collectie","Wishlist":"Verlanglijst","More":"Meer","SETTINGS":"BEHEER & INSTELLINGEN","BACKUP_EXPORT":"BACK-UP EN EXPORT","CARDS_PROGRESS":"KAARTEN EN VOORTGANG","CARD_LANGUAGE":"KAARTTAAL","APP_LANGUAGE":"APP-TAAL","Export backup":"Back-up exporteren","Import backup":"Back-up importeren","Export CSV":"CSV exporteren","Search card name":"Zoek kaartnaam"},"en":{"Home":"Home","Scanner":"Scanner","Collection":"Collection","Wishlist":"Wishlist","More":"More","SETTINGS":"SETTINGS & MANAGEMENT","BACKUP_EXPORT":"BACKUP & EXPORT","CARDS_PROGRESS":"CARDS & PROGRESS","CARD_LANGUAGE":"CARD LANGUAGE","APP_LANGUAGE":"APP LANGUAGE","Export backup":"Export backup","Import backup":"Import backup","Export CSV":"Export CSV","Search card name":"Search card name"},"ja":{"Home":"ホーム","Scanner":"スキャナー","Collection":"コレクション","Wishlist":"ほしい物リスト","More":"その他","SETTINGS":"設定と管理","BACKUP_EXPORT":"バックアップとエクスポート","CARDS_PROGRESS":"カードと進行状況","CARD_LANGUAGE":"カードの言語","APP_LANGUAGE":"アプリの言語","Export backup":"バックアップをエクスポート","Import backup":"バックアップをインポート","Export CSV":"CSVをエクスポート","Search card name":"カード名を検索"},"ko":{"Home":"홈","Scanner":"스캐너","Collection":"컬렉션","Wishlist":"위시리스트","More":"더보기","SETTINGS":"설정 및 관리","BACKUP_EXPORT":"백업 및 내보내기","CARDS_PROGRESS":"카드 및 진행 상황","CARD_LANGUAGE":"카드 언어","APP_LANGUAGE":"앱 언어","Export backup":"백업 내보내기","Import backup":"백업 가져오기","Export CSV":"CSV 내보내기","Search card name":"카드 이름 검색"},"zh-cn":{"Home":"首页","Scanner":"扫描器","Collection":"收藏","Wishlist":"愿望清单","More":"更多","SETTINGS":"设置与管理","BACKUP_EXPORT":"备份与导出","CARDS_PROGRESS":"卡牌与进度","CARD_LANGUAGE":"卡牌语言","APP_LANGUAGE":"应用语言","Export backup":"导出备份","Import backup":"导入备份","Export CSV":"导出 CSV","Search card name":"搜索卡牌名称"},"es":{"Home":"Inicio","Scanner":"Escáner","Collection":"Colección","Wishlist":"Lista de deseos","More":"Más","SETTINGS":"AJUSTES Y GESTIÓN","BACKUP_EXPORT":"COPIA DE SEGURIDAD Y EXPORTACIÓN","CARDS_PROGRESS":"CARTAS Y PROGRESO","CARD_LANGUAGE":"IDIOMA DE LAS CARTAS","APP_LANGUAGE":"IDIOMA DE LA APLICACIÓN","Export backup":"Exportar copia de seguridad","Import backup":"Importar copia de seguridad","Export CSV":"Exportar CSV","Search card name":"Buscar nombre de carta"},"de":{"Home":"Startseite","Scanner":"Scanner","Collection":"Sammlung","Wishlist":"Wunschliste","More":"Mehr","SETTINGS":"EINSTELLUNGEN & VERWALTUNG","BACKUP_EXPORT":"SICHERUNG & EXPORT","CARDS_PROGRESS":"KARTEN & FORTSCHRITT","CARD_LANGUAGE":"KARTENSPRACHE","APP_LANGUAGE":"APP-SPRACHE","Export backup":"Backup exportieren","Import backup":"Backup importieren","Export CSV":"CSV exportieren","Search card name":"Kartennamen suchen"},"it":{"Home":"Home","Scanner":"Scanner","Collection":"Collezione","Wishlist":"Lista dei desideri","More":"Altro","SETTINGS":"IMPOSTAZIONI E GESTIONE","BACKUP_EXPORT":"BACKUP ED ESPORTAZIONE","CARDS_PROGRESS":"CARTE E PROGRESSI","CARD_LANGUAGE":"LINGUA DELLE CARTE","APP_LANGUAGE":"LINGUA DELL'APP","Export backup":"Esporta backup","Import backup":"Importa backup","Export CSV":"Esporta CSV","Search card name":"Cerca il nome della carta"},"fr":{"Home":"Accueil","Scanner":"Scanner","Collection":"Collection","Wishlist":"Liste de souhaits","More":"Plus","SETTINGS":"PARAMÈTRES ET GESTION","BACKUP_EXPORT":"SAUVEGARDE ET EXPORTATION","CARDS_PROGRESS":"CARTES ET PROGRESSION","CARD_LANGUAGE":"LANGUE DES CARTES","APP_LANGUAGE":"LANGUE DE L'APPLICATION","Export backup":"Exporter la sauvegarde","Import backup":"Importer la sauvegarde","Export CSV":"Exporter CSV","Search card name":"Rechercher le nom d'une carte"}};
+const Map<String, Map<String, String>> _appTranslations = {"nl":{"Home":"Home","Scanner":"Scanner","Collection":"Collectie","Wishlist":"Verlanglijst","More":"Meer","SETTINGS":"BEHEER & INSTELLINGEN","BACKUP_EXPORT":"BACK-UP EN EXPORT","CARDS_PROGRESS":"KAARTEN EN VOORTGANG","CARD_LANGUAGE":"KAARTTAAL","APP_LANGUAGE":"APP-TAAL","Export backup":"Back-up exporteren","Import backup":"Back-up importeren","Export CSV":"CSV exporteren","Search card name":"Zoek kaartnaam","MIJN VERZAMELING":"MIJN VERZAMELING","MIJN VERLANGLIJST":"MIJN VERLANGLIJST","JOUW KAARTENCOLLECTIE":"JOUW KAARTENCOLLECTIE","ZOEK KAARTEN":"ZOEK KAARTEN","ZOEKOPDRACHT WISSEN":"ZOEKOPDRACHT WISSEN","Sorteren op":"Sorteren op","Nieuwste eerst":"Nieuwste eerst","Meeste exemplaren":"Meeste exemplaren","Alle talen":"Alle talen","Filters wissen":"Filters wissen","Je verzameling is nog leeg":"Je verzameling is nog leeg","Scan een kaart of zoek op naam en voeg hem toe.":"Scan een kaart of zoek op naam en voeg hem toe.","Verlanglijst leegmaken":"Verlanglijst leegmaken","Verlanglijst sorteren":"Verlanglijst sorteren","Zoek in je verzameling…":"Zoek in je verzameling…","Zoek op naam, kaartnummer of taal…":"Zoek op naam, kaartnummer of taal…","Filter op kaarttaal":"Filter op kaarttaal","Filter verlanglijst op taal":"Filter verlanglijst op taal","Verlanglijstfilters wissen":"Verlanglijstfilters wissen","Je verlanglijst is nog leeg of bevat geen resultaten.":"Je verlanglijst is nog leeg of bevat geen resultaten.","POKÉMON KAART SCANNEN":"POKÉMON KAART SCANNEN","LIVE SCANNEN":"LIVE SCANNEN","FOTO KIEZEN":"FOTO KIEZEN","SLUITEN":"SLUITEN","Toevoegen":"Toevoegen","Nog gezocht":"Nog gezocht","Kaartnummer":"Kaartnummer","Taal":"Taal","Aantal in verzameling":"Aantal in verzameling"},"en":{"Home":"Home","Scanner":"Scanner","Collection":"Collection","Wishlist":"Wishlist","More":"More","SETTINGS":"SETTINGS & MANAGEMENT","BACKUP_EXPORT":"BACKUP & EXPORT","CARDS_PROGRESS":"CARDS & PROGRESS","CARD_LANGUAGE":"CARD LANGUAGE","APP_LANGUAGE":"APP LANGUAGE","Export backup":"Export backup","Import backup":"Import backup","Export CSV":"Export CSV","Search card name":"Search card name","MIJN VERZAMELING":"MY COLLECTION","MIJN VERLANGLIJST":"MY WISHLIST","JOUW KAARTENCOLLECTIE":"YOUR CARD COLLECTION","ZOEK KAARTEN":"SEARCH CARDS","ZOEKOPDRACHT WISSEN":"CLEAR SEARCH","Sorteren op":"Sort by","Nieuwste eerst":"Newest first","Meeste exemplaren":"Most copies","Alle talen":"All languages","Filters wissen":"Clear filters","Je verzameling is nog leeg":"Your collection is empty","Scan een kaart of zoek op naam en voeg hem toe.":"Scan a card or search by name and add it.","Verlanglijst leegmaken":"Clear wishlist","Verlanglijst sorteren":"Sort wishlist","Zoek in je verzameling…":"Search your collection…","Zoek op naam, kaartnummer of taal…":"Search by name, card number or language…","Filter op kaarttaal":"Filter by card language","Filter verlanglijst op taal":"Filter wishlist by language","Verlanglijstfilters wissen":"Clear wishlist filters","Je verlanglijst is nog leeg of bevat geen resultaten.":"Your wishlist is empty or has no results.","POKÉMON KAART SCANNEN":"SCAN TRADING CARD","LIVE SCANNEN":"SCAN LIVE","FOTO KIEZEN":"CHOOSE PHOTO","SLUITEN":"CLOSE","Toevoegen":"Add","Nog gezocht":"Still wanted","Kaartnummer":"Card number","Taal":"Language","Aantal in verzameling":"Quantity in collection"},"ja":{"Home":"ホーム","Scanner":"スキャナー","Collection":"コレクション","Wishlist":"ほしい物リスト","More":"その他","SETTINGS":"設定と管理","BACKUP_EXPORT":"バックアップとエクスポート","CARDS_PROGRESS":"カードと進行状況","CARD_LANGUAGE":"カードの言語","APP_LANGUAGE":"アプリの言語","Export backup":"バックアップをエクスポート","Import backup":"バックアップをインポート","Export CSV":"CSVをエクスポート","Search card name":"カード名を検索","MIJN VERZAMELING":"私のコレクション","MIJN VERLANGLIJST":"ほしい物リスト","JOUW KAARTENCOLLECTIE":"あなたのカードコレクション","ZOEK KAARTEN":"カードを検索","ZOEKOPDRACHT WISSEN":"検索をクリア","Sorteren op":"並べ替え","Nieuwste eerst":"新しい順","Meeste exemplaren":"所持数が多い順","Alle talen":"すべての言語","Filters wissen":"フィルターをクリア","Je verzameling is nog leeg":"コレクションはまだ空です","Scan een kaart of zoek op naam en voeg hem toe.":"カードをスキャンするか名前で検索して追加してください。","Verlanglijst leegmaken":"ほしい物リストを空にする","Verlanglijst sorteren":"ほしい物リストを並べ替え","Zoek in je verzameling…":"コレクションを検索…","Zoek op naam, kaartnummer of taal…":"名前、カード番号、言語で検索…","Filter op kaarttaal":"カードの言語で絞り込む","Filter verlanglijst op taal":"言語でほしい物リストを絞り込む","Verlanglijstfilters wissen":"ほしい物リストのフィルターをクリア","Je verlanglijst is nog leeg of bevat geen resultaten.":"ほしい物リストは空か、結果がありません。","POKÉMON KAART SCANNEN":"ポケモンカードをスキャン","LIVE SCANNEN":"ライブスキャン","FOTO KIEZEN":"写真を選択","SLUITEN":"閉じる","Toevoegen":"追加","Nog gezocht":"まだ探しています","Kaartnummer":"カード番号","Taal":"言語","Aantal in verzameling":"コレクション内の枚数"},"ko":{"Home":"홈","Scanner":"스캐너","Collection":"컬렉션","Wishlist":"위시리스트","More":"더보기","SETTINGS":"설정 및 관리","BACKUP_EXPORT":"백업 및 내보내기","CARDS_PROGRESS":"카드 및 진행 상황","CARD_LANGUAGE":"카드 언어","APP_LANGUAGE":"앱 언어","Export backup":"백업 내보내기","Import backup":"백업 가져오기","Export CSV":"CSV 내보내기","Search card name":"카드 이름 검색","MIJN VERZAMELING":"내 컬렉션","MIJN VERLANGLIJST":"위시리스트","JOUW KAARTENCOLLECTIE":"나의 카드 컬렉션","ZOEK KAARTEN":"카드 검색","ZOEKOPDRACHT WISSEN":"검색 지우기","Sorteren op":"정렬 기준","Nieuwste eerst":"최신순","Meeste exemplaren":"수량 많은 순","Alle talen":"모든 언어","Filters wissen":"필터 지우기","Je verzameling is nog leeg":"컬렉션이 비어 있습니다","Scan een kaart of zoek op naam en voeg hem toe.":"카드를 스캔하거나 이름으로 검색해 추가하세요.","Verlanglijst leegmaken":"위시리스트 비우기","Verlanglijst sorteren":"위시리스트 정렬","Zoek in je verzameling…":"컬렉션 검색…","Zoek op naam, kaartnummer of taal…":"이름, 카드 번호 또는 언어로 검색…","Filter op kaarttaal":"카드 언어로 필터","Filter verlanglijst op taal":"언어별 위시리스트 필터","Verlanglijstfilters wissen":"위시리스트 필터 지우기","Je verlanglijst is nog leeg of bevat geen resultaten.":"위시리스트가 비어 있거나 결과가 없습니다.","POKÉMON KAART SCANNEN":"포켓몬 카드 스캔","LIVE SCANNEN":"실시간 스캔","FOTO KIEZEN":"사진 선택","SLUITEN":"닫기","Toevoegen":"추가","Nog gezocht":"아직 찾는 중","Kaartnummer":"카드 번호","Taal":"언어","Aantal in verzameling":"컬렉션 수량"},"zh-cn":{"Home":"首页","Scanner":"扫描器","Collection":"收藏","Wishlist":"愿望清单","More":"更多","SETTINGS":"设置与管理","BACKUP_EXPORT":"备份与导出","CARDS_PROGRESS":"卡牌与进度","CARD_LANGUAGE":"卡牌语言","APP_LANGUAGE":"应用语言","Export backup":"导出备份","Import backup":"导入备份","Export CSV":"导出 CSV","Search card name":"搜索卡牌名称","MIJN VERZAMELING":"我的收藏","MIJN VERLANGLIJST":"我的愿望清单","JOUW KAARTENCOLLECTIE":"你的卡牌收藏","ZOEK KAARTEN":"搜索卡牌","ZOEKOPDRACHT WISSEN":"清除搜索","Sorteren op":"排序方式","Nieuwste eerst":"最新优先","Meeste exemplaren":"数量最多","Alle talen":"所有语言","Filters wissen":"清除筛选","Je verzameling is nog leeg":"你的收藏还是空的","Scan een kaart of zoek op naam en voeg hem toe.":"扫描卡牌或按名称搜索并添加。","Verlanglijst leegmaken":"清空愿望清单","Verlanglijst sorteren":"排序愿望清单","Zoek in je verzameling…":"搜索你的收藏…","Zoek op naam, kaartnummer of taal…":"按名称、卡号或语言搜索…","Filter op kaarttaal":"按卡牌语言筛选","Filter verlanglijst op taal":"按语言筛选愿望清单","Verlanglijstfilters wissen":"清除愿望清单筛选","Je verlanglijst is nog leeg of bevat geen resultaten.":"愿望清单为空或没有结果。","POKÉMON KAART SCANNEN":"扫描宝可梦卡牌","LIVE SCANNEN":"实时扫描","FOTO KIEZEN":"选择照片","SLUITEN":"关闭","Toevoegen":"添加","Nog gezocht":"仍在寻找","Kaartnummer":"卡号","Taal":"语言","Aantal in verzameling":"收藏数量"},"es":{"Home":"Inicio","Scanner":"Escáner","Collection":"Colección","Wishlist":"Lista de deseos","More":"Más","SETTINGS":"AJUSTES Y GESTIÓN","BACKUP_EXPORT":"COPIA DE SEGURIDAD Y EXPORTACIÓN","CARDS_PROGRESS":"CARTAS Y PROGRESO","CARD_LANGUAGE":"IDIOMA DE LAS CARTAS","APP_LANGUAGE":"IDIOMA DE LA APLICACIÓN","Export backup":"Exportar copia de seguridad","Import backup":"Importar copia de seguridad","Export CSV":"Exportar CSV","Search card name":"Buscar nombre de carta","MIJN VERZAMELING":"MI COLECCIÓN","MIJN VERLANGLIJST":"MI LISTA DE DESEOS","JOUW KAARTENCOLLECTIE":"TU COLECCIÓN DE CARTAS","ZOEK KAARTEN":"BUSCAR CARTAS","ZOEKOPDRACHT WISSEN":"BORRAR BÚSQUEDA","Sorteren op":"Ordenar por","Nieuwste eerst":"Más recientes primero","Meeste exemplaren":"Más copias","Alle talen":"Todos los idiomas","Filters wissen":"Borrar filtros","Je verzameling is nog leeg":"Tu colección está vacía","Scan een kaart of zoek op naam en voeg hem toe.":"Escanea una carta o búscala por nombre y añádela.","Verlanglijst leegmaken":"Vaciar lista de deseos","Verlanglijst sorteren":"Ordenar lista de deseos","Zoek in je verzameling…":"Busca en tu colección…","Zoek op naam, kaartnummer of taal…":"Buscar por nombre, número o idioma…","Filter op kaarttaal":"Filtrar por idioma de carta","Filter verlanglijst op taal":"Filtrar lista por idioma","Verlanglijstfilters wissen":"Borrar filtros de lista","Je verlanglijst is nog leeg of bevat geen resultaten.":"Tu lista está vacía o no hay resultados.","POKÉMON KAART SCANNEN":"ESCANEAR CARTA","LIVE SCANNEN":"ESCANEAR EN VIVO","FOTO KIEZEN":"ELEGIR FOTO","SLUITEN":"CERRAR","Toevoegen":"Añadir","Nog gezocht":"Aún buscada","Kaartnummer":"Número de carta","Taal":"Idioma","Aantal in verzameling":"Cantidad en colección"},"de":{"Home":"Startseite","Scanner":"Scanner","Collection":"Sammlung","Wishlist":"Wunschliste","More":"Mehr","SETTINGS":"EINSTELLUNGEN & VERWALTUNG","BACKUP_EXPORT":"SICHERUNG & EXPORT","CARDS_PROGRESS":"KARTEN & FORTSCHRITT","CARD_LANGUAGE":"KARTENSPRACHE","APP_LANGUAGE":"APP-SPRACHE","Export backup":"Backup exportieren","Import backup":"Backup importieren","Export CSV":"CSV exportieren","Search card name":"Kartennamen suchen","MIJN VERZAMELING":"MEINE SAMMLUNG","MIJN VERLANGLIJST":"MEINE WUNSCHLISTE","JOUW KAARTENCOLLECTIE":"DEINE KARTENSAMMLUNG","ZOEK KAARTEN":"KARTEN SUCHEN","ZOEKOPDRACHT WISSEN":"SUCHEN LÖSCHEN","Sorteren op":"Sortieren nach","Nieuwste eerst":"Neueste zuerst","Meeste exemplaren":"Meiste Exemplare","Alle talen":"Alle Sprachen","Filters wissen":"Filter löschen","Je verzameling is nog leeg":"Deine Sammlung ist noch leer","Scan een kaart of zoek op naam en voeg hem toe.":"Scanne eine Karte oder suche nach Namen und füge sie hinzu.","Verlanglijst leegmaken":"Wunschliste leeren","Verlanglijst sorteren":"Wunschliste sortieren","Zoek in je verzameling…":"Sammlung durchsuchen…","Zoek op naam, kaartnummer of taal…":"Nach Name, Kartennummer oder Sprache suchen…","Filter op kaarttaal":"Nach Kartensprache filtern","Filter verlanglijst op taal":"Wunschliste nach Sprache filtern","Verlanglijstfilters wissen":"Wunschlistenfilter löschen","Je verlanglijst is nog leeg of bevat geen resultaten.":"Deine Wunschliste ist leer oder enthält keine Ergebnisse.","POKÉMON KAART SCANNEN":"SAMMELKARTE SCANNEN","LIVE SCANNEN":"LIVE SCANNEN","FOTO KIEZEN":"FOTO AUSWÄHLEN","SLUITEN":"SCHLIESSEN","Toevoegen":"Hinzufügen","Nog gezocht":"Noch gesucht","Kaartnummer":"Kartennummer","Taal":"Sprache","Aantal in verzameling":"Anzahl in Sammlung"},"it":{"Home":"Home","Scanner":"Scanner","Collection":"Collezione","Wishlist":"Lista dei desideri","More":"Altro","SETTINGS":"IMPOSTAZIONI E GESTIONE","BACKUP_EXPORT":"BACKUP ED ESPORTAZIONE","CARDS_PROGRESS":"CARTE E PROGRESSI","CARD_LANGUAGE":"LINGUA DELLE CARTE","APP_LANGUAGE":"LINGUA DELL'APP","Export backup":"Esporta backup","Import backup":"Importa backup","Export CSV":"Esporta CSV","Search card name":"Cerca il nome della carta","MIJN VERZAMELING":"LA MIA COLLEZIONE","MIJN VERLANGLIJST":"LA MIA LISTA DEI DESIDERI","JOUW KAARTENCOLLECTIE":"LA TUA COLLEZIONE DI CARTE","ZOEK KAARTEN":"CERCA CARTE","ZOEKOPDRACHT WISSEN":"CANCELLA RICERCA","Sorteren op":"Ordina per","Nieuwste eerst":"Più recenti","Meeste exemplaren":"Più copie","Alle talen":"Tutte le lingue","Filters wissen":"Cancella filtri","Je verzameling is nog leeg":"La tua collezione è vuota","Scan een kaart of zoek op naam en voeg hem toe.":"Scansiona una carta o cercala per nome e aggiungila.","Verlanglijst leegmaken":"Svuota lista dei desideri","Verlanglijst sorteren":"Ordina lista dei desideri","Zoek in je verzameling…":"Cerca nella tua collezione…","Zoek op naam, kaartnummer of taal…":"Cerca per nome, numero o lingua…","Filter op kaarttaal":"Filtra per lingua della carta","Filter verlanglijst op taal":"Filtra lista per lingua","Verlanglijstfilters wissen":"Cancella filtri lista","Je verlanglijst is nog leeg of bevat geen resultaten.":"La lista è vuota o non ci sono risultati.","POKÉMON KAART SCANNEN":"SCANSIONA CARTA","LIVE SCANNEN":"SCANSIONE LIVE","FOTO KIEZEN":"SCEGLI FOTO","SLUITEN":"CHIUDI","Toevoegen":"Aggiungi","Nog gezocht":"Ancora da trovare","Kaartnummer":"Numero carta","Taal":"Lingua","Aantal in verzameling":"Quantità nella collezione"},"fr":{"Home":"Accueil","Scanner":"Scanner","Collection":"Collection","Wishlist":"Liste de souhaits","More":"Plus","SETTINGS":"PARAMÈTRES ET GESTION","BACKUP_EXPORT":"SAUVEGARDE ET EXPORTATION","CARDS_PROGRESS":"CARTES ET PROGRESSION","CARD_LANGUAGE":"LANGUE DES CARTES","APP_LANGUAGE":"LANGUE DE L'APPLICATION","Export backup":"Exporter la sauvegarde","Import backup":"Importer la sauvegarde","Export CSV":"Exporter CSV","Search card name":"Rechercher le nom d'une carte","MIJN VERZAMELING":"MA COLLECTION","MIJN VERLANGLIJST":"MA LISTE DE SOUHAITS","JOUW KAARTENCOLLECTIE":"VOTRE COLLECTION DE CARTES","ZOEK KAARTEN":"RECHERCHER DES CARTES","ZOEKOPDRACHT WISSEN":"EFFACER LA RECHERCHE","Sorteren op":"Trier par","Nieuwste eerst":"Plus récents","Meeste exemplaren":"Plus d’exemplaires","Alle talen":"Toutes les langues","Filters wissen":"Effacer les filtres","Je verzameling is nog leeg":"Votre collection est vide","Scan een kaart of zoek op naam en voeg hem toe.":"Scannez une carte ou recherchez-la par nom et ajoutez-la.","Verlanglijst leegmaken":"Vider la liste de souhaits","Verlanglijst sorteren":"Trier la liste de souhaits","Zoek in je verzameling…":"Rechercher dans votre collection…","Zoek op naam, kaartnummer of taal…":"Rechercher par nom, numéro ou langue…","Filter op kaarttaal":"Filtrer par langue de carte","Filter verlanglijst op taal":"Filtrer la liste par langue","Verlanglijstfilters wissen":"Effacer les filtres de la liste","Je verlanglijst is nog leeg of bevat geen resultaten.":"Votre liste est vide ou ne contient aucun résultat.","POKÉMON KAART SCANNEN":"SCANNER UNE CARTE","LIVE SCANNEN":"SCAN EN DIRECT","FOTO KIEZEN":"CHOISIR UNE PHOTO","SLUITEN":"FERMER","Toevoegen":"Ajouter","Nog gezocht":"Encore recherchée","Kaartnummer":"Numéro de carte","Taal":"Langue","Aantal in verzameling":"Quantité dans la collection"}};
 
 class CollectorLanguage {
   const CollectorLanguage(this.code, this.label, this.nativeLabel);
@@ -1185,7 +1185,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
           ),
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(dialogContext),
-          child: const Text('SLUITEN', style: TextStyle(color: _gold)))],
+          child: const Text(_t('SLUITEN'), style: TextStyle(color: _gold)))],
       ),
       ),
     );
@@ -1516,7 +1516,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
 
   Widget _collectionPage() => _pageList([
     Row(children: [
-      const Expanded(child: Text('MIJN VERZAMELING', style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
+      const Expanded(child: Text(_t('MIJN VERZAMELING'), style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
       Text('${_collection.length} uniek • $_total totaal', style: const TextStyle(color: Colors.white60, fontSize: 11)),
     ]),
     const SizedBox(height: 12),
@@ -1524,7 +1524,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       TextField(
         style: const TextStyle(color: _white),
         decoration: InputDecoration(
-          hintText: 'Zoek in je verzameling…',
+          hintText: _t('Zoek in je verzameling…'),
           prefixIcon: const Icon(Icons.search_rounded),
           suffixIcon: _collectionQuery.isEmpty ? null : IconButton(
             onPressed: () { _collectionSearch.clear(); setState(() => _collectionQuery = ''); },
@@ -1541,11 +1541,11 @@ class _CollectorScreenState extends State<CollectorScreen> {
       DropdownButtonFormField<String>(
         initialValue: _collectionSort,
         dropdownColor: _panel,
-        decoration: const InputDecoration(labelText: 'Sorteren op', filled: true, border: OutlineInputBorder()),
+        decoration: const InputDecoration(labelText: _t('Sorteren op'), filled: true, border: OutlineInputBorder()),
         items: const [
-          DropdownMenuItem(value: 'recent', child: Text('Nieuwste eerst')),
+          DropdownMenuItem(value: 'recent', child: Text(_t('Nieuwste eerst'))),
           DropdownMenuItem(value: 'name', child: Text('Naam A–Z')),
-          DropdownMenuItem(value: 'quantity', child: Text('Meeste exemplaren')),
+          DropdownMenuItem(value: 'quantity', child: Text(_t('Meeste exemplaren'))),
           DropdownMenuItem(value: 'set', child: Text('Set & kaartnummer')),
         ],
         onChanged: (value) { if (value != null) setState(() => _collectionSort = value); },
@@ -1554,9 +1554,9 @@ class _CollectorScreenState extends State<CollectorScreen> {
       DropdownButtonFormField<String>(
         initialValue: _collectionLanguageFilter,
         dropdownColor: _panel,
-        decoration: const InputDecoration(labelText: 'Filter op kaarttaal', filled: true, border: OutlineInputBorder()),
+        decoration: const InputDecoration(labelText: _t('Filter op kaarttaal'), filled: true, border: OutlineInputBorder()),
         items: const [
-          DropdownMenuItem(value: 'all', child: Text('Alle talen')),
+          DropdownMenuItem(value: 'all', child: Text(_t('Alle talen'))),
           DropdownMenuItem(value: 'en', child: Text('Engels')),
           DropdownMenuItem(value: 'ja', child: Text('Japans')),
           DropdownMenuItem(value: 'ko', child: Text('Koreaans')),
@@ -1573,7 +1573,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
               _collectionSearch.clear();
               setState(() { _collectionQuery = ''; _collectionLanguageFilter = 'all'; });
             },
-            child: const Text('Filters wissen'),
+            child: const Text(_t('Filters wissen')),
           ),
       ]),
       const SizedBox(height: 8),
@@ -1584,15 +1584,15 @@ class _CollectorScreenState extends State<CollectorScreen> {
       child: const Column(children: [
         Icon(Icons.collections_bookmark_rounded, color: _gold, size: 42),
         SizedBox(height: 10),
-        Text('Je verzameling is nog leeg', style: TextStyle(color: _white, fontWeight: FontWeight.w800)),
-        Text('Scan een kaart of zoek op naam en voeg hem toe.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 12)),
+        Text(_t('Je verzameling is nog leeg'), style: TextStyle(color: _white, fontWeight: FontWeight.w800)),
+        Text(_t('Scan een kaart of zoek op naam en voeg hem toe.'), textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 12)),
       ]),
     ),
   ]);
 
   Widget _wishlistPage() => _pageList([
     Row(children: [
-      const Expanded(child: Text('MIJN VERLANGLIJST', style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
+      const Expanded(child: Text(_t('MIJN VERLANGLIJST'), style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
       Text('${_visibleWishlist.length} van ${_wishlist.length}', style: const TextStyle(color: Colors.white60, fontSize: 11)),
       IconButton(
         tooltip: 'Verlanglijst leegmaken',
@@ -1605,7 +1605,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       controller: _wishlistSearch,
       style: const TextStyle(color: _white),
       decoration: InputDecoration(
-        hintText: 'Zoek op naam, kaartnummer of taal…',
+        hintText: _t('Zoek op naam, kaartnummer of taal…'),
         prefixIcon: const Icon(Icons.search_rounded),
         suffixIcon: _wishlistQuery.isEmpty ? null : IconButton(
           onPressed: () { _wishlistSearch.clear(); setState(() => _wishlistQuery = ''); },
@@ -1620,9 +1620,9 @@ class _CollectorScreenState extends State<CollectorScreen> {
     DropdownButtonFormField<String>(
       initialValue: _wishlistSort,
       dropdownColor: _panel,
-      decoration: const InputDecoration(labelText: 'Verlanglijst sorteren', filled: true, border: OutlineInputBorder()),
+      decoration: const InputDecoration(labelText: _t('Verlanglijst sorteren'), filled: true, border: OutlineInputBorder()),
       items: const [
-        DropdownMenuItem(value: 'recent', child: Text('Nieuwste eerst')),
+        DropdownMenuItem(value: 'recent', child: Text(_t('Nieuwste eerst'))),
         DropdownMenuItem(value: 'name', child: Text('Naam A–Z')),
         DropdownMenuItem(value: 'set', child: Text('Set & kaartnummer')),
       ],
@@ -1632,9 +1632,9 @@ class _CollectorScreenState extends State<CollectorScreen> {
     DropdownButtonFormField<String>(
       initialValue: _wishlistLanguageFilter,
       dropdownColor: _panel,
-      decoration: const InputDecoration(labelText: 'Filter verlanglijst op taal', filled: true, border: OutlineInputBorder()),
+      decoration: const InputDecoration(labelText: _t('Filter verlanglijst op taal'), filled: true, border: OutlineInputBorder()),
       items: const [
-        DropdownMenuItem(value: 'all', child: Text('Alle talen')),
+        DropdownMenuItem(value: 'all', child: Text(_t('Alle talen'))),
         DropdownMenuItem(value: 'en', child: Text('Engels')),
         DropdownMenuItem(value: 'ja', child: Text('Japans')),
         DropdownMenuItem(value: 'ko', child: Text('Koreaans')),
@@ -1650,14 +1650,14 @@ class _CollectorScreenState extends State<CollectorScreen> {
             _wishlistSearch.clear();
             setState(() { _wishlistQuery = ''; _wishlistLanguageFilter = 'all'; });
           },
-          child: const Text('Verlanglijstfilters wissen'),
+          child: const Text(_t('Verlanglijstfilters wissen')),
         ),
       ),
     const SizedBox(height: 10),
     if (_visibleWishlist.isEmpty)
       const Padding(
         padding: EdgeInsets.all(18),
-        child: Text('Je verlanglijst is nog leeg of bevat geen resultaten.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 12)),
+        child: Text(_t('Je verlanglijst is nog leeg of bevat geen resultaten.'), textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 12)),
       )
     else
       ..._visibleWishlist.map(_wishlistCard),
@@ -1721,7 +1721,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
         Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('JOUW KAARTENCOLLECTIE',
+            const Text(_t('JOUW KAARTENCOLLECTIE'),
               style: TextStyle(color: Colors.white70, fontSize: 10,
                 fontWeight: FontWeight.w800)),
             Text('$_total kaarten',
@@ -1828,7 +1828,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       border: Border.all(color: _blue.withValues(alpha: .6))),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Row(children: [Icon(Icons.document_scanner_rounded, color: _gold),
-        SizedBox(width: 9), Text('POKÉMON KAART SCANNEN',
+        SizedBox(width: 9), Text(_t('POKÉMON KAART SCANNEN'),
           style: TextStyle(color: _white, fontWeight: FontWeight.w900))]),
       const SizedBox(height: 8),
       const Text('Live camera scant automatisch. Houd één kaart recht in het kader. Je kunt ook een scherpe foto uit je galerij kiezen; meerdere tekstregels worden gecontroleerd voor een betere match.',
@@ -1836,11 +1836,11 @@ class _CollectorScreenState extends State<CollectorScreen> {
       const SizedBox(height: 14),
       Row(children: [
         Expanded(child: ElevatedButton.icon(onPressed: _busy ? null : () => _scan(ImageSource.camera),
-          icon: const Icon(Icons.camera_alt_rounded), label: const Text('LIVE SCANNEN'),
+          icon: const Icon(Icons.camera_alt_rounded), label: const Text(_t('LIVE SCANNEN')),
           style: ElevatedButton.styleFrom(backgroundColor: _gold, foregroundColor: _navy))),
         const SizedBox(width: 10),
         Expanded(child: OutlinedButton.icon(onPressed: _busy ? null : () => _scan(ImageSource.gallery),
-          icon: const Icon(Icons.photo_library_rounded), label: const Text('FOTO KIEZEN'),
+          icon: const Icon(Icons.photo_library_rounded), label: const Text(_t('FOTO KIEZEN')),
           style: OutlinedButton.styleFrom(foregroundColor: _white, side: const BorderSide(color: _blue)))),
       ]),
     ]));
@@ -1900,7 +1900,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       const SizedBox(height: 10),
       SizedBox(width: double.infinity, child: FilledButton.icon(
         onPressed: _busy ? null : () => _searchCards(),
-        icon: const Icon(Icons.search_rounded), label: const Text('ZOEK KAARTEN'))),
+        icon: const Icon(Icons.search_rounded), label: const Text(_t('ZOEK KAARTEN')))),
     ]));
 
   Widget _resultCard(CollectorCard c) => _cardRow(c, true);
@@ -1918,7 +1918,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(c.name, style: const TextStyle(color: _white, fontWeight: FontWeight.w900)),
         Text('${c.language.toUpperCase()} • ${c.id}', style: const TextStyle(color: Colors.white54, fontSize: 10)),
-        const Text('Nog gezocht', style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w800)),
+        const Text(_t('Nog gezocht'), style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w800)),
       ])),
       IconButton(onPressed: () => _moveWishlistToCollection(c),
         tooltip: 'Gevonden: toevoegen aan verzameling',
@@ -1955,7 +1955,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
         ),
         actions: [TextButton(
           onPressed: () => Navigator.pop(dialogContext),
-          child: const Text('SLUITEN', style: TextStyle(color: _gold)),
+          child: const Text(_t('SLUITEN'), style: TextStyle(color: _gold)),
         )],
       ),
     );
