@@ -968,7 +968,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
     await Clipboard.setData(ClipboardData(text: backup));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(_t('Back-up als JSON naar je klembord gekopieerd.')),
+      SnackBar(content: Text(_t('Back-up als JSON naar je klembord gekopieerd.'))),
     );
   }
 
@@ -982,7 +982,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
     await Clipboard.setData(ClipboardData(text: csv));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(_t('Collectie en verlanglijst als CSV naar je klembord gekopieerd.')),
+      SnackBar(content: Text(_t('Collectie en verlanglijst als CSV naar je klembord gekopieerd.'))),
     );
   }
 
@@ -992,7 +992,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
     final source = clipboard?.text;
     if (source == null || source.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_t('Geen CardArena-back-up op het klembord gevonden.')),
+        SnackBar(content: Text(_t('Geen CardArena-back-up op het klembord gevonden.'))),
       );
       return;
     }
