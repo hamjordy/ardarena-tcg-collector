@@ -496,7 +496,8 @@ class _CollectorScreenState extends State<CollectorScreen> {
       await _processScanPath(picked.path);
     } catch (error) {
       if (!mounted) return;
-      setState(() { _busy = false; _message = 'Scannen mislukt: ' + error.toString(); });
+      debugPrint('CardArena scan failed: $error');
+      setState(() { _busy = false; _message = 'Scannen is niet gelukt. Probeer een scherpere foto of kies een andere taal. Je collectie is niet aangepast.'; });
     }
   }
 
@@ -547,8 +548,12 @@ class _CollectorScreenState extends State<CollectorScreen> {
       final allLines = <String>[];
       final textBlocks = <String>[];
       for (final script in scripts) {
-        final recognizer = TextRecognizer(script: script);
+        TextRecognizer? recognizer;
         try {
+          // Keep construction, native processing and disposal inside the same
+          // guarded block. Some Android/Play-services combinations can throw a
+          // PlatformException while a recognizer is being initialized or closed.
+          recognizer = TextRecognizer(script: script);
           final result = await recognizer.processImage(InputImage.fromFilePath(ocrPath));
           if (result.text.trim().isNotEmpty) {
             textBlocks.add(result.text);
@@ -558,10 +563,17 @@ class _CollectorScreenState extends State<CollectorScreen> {
             // Keep trying other scripts until we have several title candidates.
             if (allLines.toSet().length >= 3) break;
           }
-        } catch (_) {
-          // A script may not be suitable for this image; continue with the others.
+        } catch (error) {
+          // A language model may be unavailable on this device. Continue with
+          // the remaining scripts instead of aborting the complete card scan.
+          debugPrint('CardArena OCR failed for script: $error');
         } finally {
-          await recognizer.close();
+          try {
+            await recognizer?.close();
+          } catch (error) {
+            // Native recognizer cleanup must never turn a valid scan into a crash.
+            debugPrint('CardArena OCR cleanup failed: $error');
+          }
         }
       }
 
