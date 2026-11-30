@@ -1542,7 +1542,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
         initialValue: _collectionSort,
         dropdownColor: _panel,
         decoration: InputDecoration(labelText: _t('Sorteren op'), filled: true, border: OutlineInputBorder()),
-        items: const [
+        items: [
           DropdownMenuItem(value: 'recent', child: Text(_t('Nieuwste eerst'))),
           DropdownMenuItem(value: 'name', child: Text('Naam A–Z')),
           DropdownMenuItem(value: 'quantity', child: Text(_t('Meeste exemplaren'))),
@@ -1555,7 +1555,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
         initialValue: _collectionLanguageFilter,
         dropdownColor: _panel,
         decoration: InputDecoration(labelText: _t('Filter op kaarttaal'), filled: true, border: OutlineInputBorder()),
-        items: const [
+        items: [
           DropdownMenuItem(value: 'all', child: Text(_t('Alle talen'))),
           DropdownMenuItem(value: 'en', child: Text('Engels')),
           DropdownMenuItem(value: 'ja', child: Text('Japans')),
@@ -1621,7 +1621,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       initialValue: _wishlistSort,
       dropdownColor: _panel,
       decoration: InputDecoration(labelText: _t('Verlanglijst sorteren'), filled: true, border: OutlineInputBorder()),
-      items: const [
+      items: [
         DropdownMenuItem(value: 'recent', child: Text(_t('Nieuwste eerst'))),
         DropdownMenuItem(value: 'name', child: Text('Naam A–Z')),
         DropdownMenuItem(value: 'set', child: Text('Set & kaartnummer')),
@@ -1633,7 +1633,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       initialValue: _wishlistLanguageFilter,
       dropdownColor: _panel,
       decoration: InputDecoration(labelText: _t('Filter verlanglijst op taal'), filled: true, border: OutlineInputBorder()),
-      items: const [
+      items: [
         DropdownMenuItem(value: 'all', child: Text(_t('Alle talen'))),
         DropdownMenuItem(value: 'en', child: Text('Engels')),
         DropdownMenuItem(value: 'ja', child: Text('Japans')),
@@ -1827,8 +1827,8 @@ class _CollectorScreenState extends State<CollectorScreen> {
     decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(20),
       border: Border.all(color: _blue.withValues(alpha: .6))),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Row(children: [Icon(Icons.document_scanner_rounded, color: _gold),
-        SizedBox(width: 9), Text(_t('POKÉMON KAART SCANNEN'),
+      Row(children: [Icon(Icons.document_scanner_rounded, color: _gold),
+        const SizedBox(width: 9), Text(_t('POKÉMON KAART SCANNEN'),
           style: TextStyle(color: _white, fontWeight: FontWeight.w900))]),
       const SizedBox(height: 8),
       const Text('Live camera scant automatisch. Houd één kaart recht in het kader. Je kunt ook een scherpe foto uit je galerij kiezen; meerdere tekstregels worden gecontroleerd voor een betere match.',
