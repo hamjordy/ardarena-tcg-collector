@@ -93,6 +93,18 @@ jobs:
               implementation("com.google.mlkit:text-recognition-korean:16.0.1")
           }
           EOF
+      - name: Install Android NDK with retry
+        run: |
+          NDK_VERSION="28.2.13676358"
+          for attempt in 1 2 3; do
+            if yes | sdkmanager --licenses >/dev/null && sdkmanager --install "ndk;${NDK_VERSION}"; then
+              exit 0
+            fi
+            rm -rf "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk/${NDK_VERSION}"
+            sleep 10
+          done
+          echo "Android NDK installation failed after 3 attempts" >&2
+          exit 1
       - name: Build release APK
         run: flutter build apk --release
       - name: Upload APK
