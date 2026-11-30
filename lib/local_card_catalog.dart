@@ -115,7 +115,7 @@ class LocalCardCatalog {
   LocalCardCatalog._();
   static final LocalCardCatalog instance = LocalCardCatalog._();
 
-  static const _languages = ['en', 'ja', 'ko', 'zh-cn'];
+  static const _languages = ['en', 'ja', 'ko', 'zh-cn', 'es', 'de', 'it', 'fr'];
   static const _catalogFileName = 'cardarena_visual_catalog_v1.json';
   final http.Client _client = http.Client();
   List<Map<String, dynamic>> _entries = [];
