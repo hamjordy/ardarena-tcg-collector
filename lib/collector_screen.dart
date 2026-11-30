@@ -370,6 +370,8 @@ class _CollectorScreenState extends State<CollectorScreen> {
       _cardmarketPrices.addAll(restoredCardmarketPrices);
       _priceUpdatedAt.addAll(restoredPriceUpdatedAt);
     });
+    // Automatically fill missing market values for cards already in the collection.
+    unawaited(Future.wait(restored.map((card) => _loadPrice(card))));
   }
   Future<void> _savePriceCache() async {
     final prefs = await SharedPreferences.getInstance();
@@ -751,24 +753,39 @@ class _CollectorScreenState extends State<CollectorScreen> {
       final response = await http.get(uri).timeout(const Duration(seconds: 15));
       if (response.statusCode != 200) throw Exception('Prijsinformatie niet beschikbaar');
       final detail = jsonDecode(response.body) as Map<String, dynamic>;
-      final pricing = detail['pricing'] as Map<String, dynamic>?;
-      final market = pricing?['cardmarket'] as Map<String, dynamic>?;
-      final trend = market?['trend'] ?? market?['avg'] ?? market?['avg30'];
-      String label;
-      if (trend is num) {
-        label = '€' + trend.toStringAsFixed(2) + ' • Cardmarket';
-      } else {
-        final player = pricing?['tcgplayer'] as Map<String, dynamic>?;
-        num? usd;
-        for (final variant in ['normal', 'holofoil', 'reverse-holofoil', '1st-edition', 'unlimited']) {
-          final data = player?[variant] as Map<String, dynamic>?;
-          final value = data?['marketPrice'] ?? data?['midPrice'];
-          if (value is num) { usd = value; break; }
+      // TCGdex can publish prices on the card itself or on individual print variants.
+      final rootPricing = detail['pricing'] as Map<String, dynamic>?;
+      final detailedVariants = detail['variants_detailed'];
+      final pricingCandidates = <Map<String, dynamic>>[
+        if (rootPricing != null) rootPricing,
+        if (detailedVariants is List)
+          for (final variant in detailedVariants)
+            if (variant is Map && variant['pricing'] is Map)
+              Map<String, dynamic>.from(variant['pricing'] as Map),
+      ];
+      num? eur;
+      num? usd;
+      for (final candidate in pricingCandidates) {
+        final market = candidate['cardmarket'] as Map<String, dynamic>?;
+        final marketValue = market?['trend'] ?? market?['avg'] ??
+            market?['avg30'] ?? market?['low'];
+        if (marketValue is num && (eur == null || marketValue > eur)) eur = marketValue;
+        final player = candidate['tcgplayer'] as Map<String, dynamic>?;
+        if (player != null) {
+          for (final variant in ['normal', 'holofoil', 'reverse-holofoil',
+              'reverse', '1st-edition', 'unlimited']) {
+            final data = player[variant] as Map<String, dynamic>?;
+            final value = data?['marketPrice'] ?? data?['midPrice'] ?? data?['lowPrice'];
+            if (value is num && (usd == null || value > usd)) usd = value;
+          }
         }
-        label = usd == null
-            ? 'Geen marktprijs beschikbaar'
-            : '\$' + usd.toStringAsFixed(2) + ' • TCGplayer';
       }
+      final trend = eur;
+      final String label = eur != null
+          ? '€${eur.toStringAsFixed(2)} • Cardmarket'
+          : usd != null
+              ? '\${usd.toStringAsFixed(2)} • TCGplayer'
+              : 'Geen marktprijs beschikbaar';
       if (mounted) setState(() {
         _prices[key] = label;
         if (trend is num) {
@@ -794,6 +811,8 @@ class _CollectorScreenState extends State<CollectorScreen> {
       else { _collection[i] = _collection[i].copyWith(quantity: _collection[i].quantity + 1); }
     });
     await _save();
+    // Fetch the market value as soon as a card enters the collection.
+    unawaited(_loadPrice(card));
     final removedFromWishlist = _wishlist.any(
       (item) => item.id == card.id && item.language == card.language,
     );
