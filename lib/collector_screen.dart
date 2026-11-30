@@ -80,6 +80,55 @@ img.Image cropCardImageForOcr(img.Image source, {int targetWidth = 1200}) {
   );
 }
 
+/// Isolates the top title band of a card. Card names are printed near the top;
+/// reading this region separately reduces interference from rules text and
+/// small metadata elsewhere on the card.
+img.Image cropCardTitleForOcr(
+  img.Image source, {
+  int targetWidth = 1600,
+  double titleRegion = 0.34,
+}) {
+  final oriented = img.bakeOrientation(source);
+  const cardRatio = 0.714;
+  final sourceRatio = oriented.width / oriented.height;
+  late final img.Image cardCrop;
+  if (sourceRatio > cardRatio) {
+    final width = (oriented.height * cardRatio).round().clamp(1, oriented.width);
+    cardCrop = img.copyCrop(
+      oriented,
+      x: (oriented.width - width) ~/ 2,
+      y: 0,
+      width: width,
+      height: oriented.height,
+    );
+  } else {
+    final height = (oriented.width / cardRatio).round().clamp(1, oriented.height);
+    cardCrop = img.copyCrop(
+      oriented,
+      x: 0,
+      y: (oriented.height - height) ~/ 2,
+      width: oriented.width,
+      height: height,
+    );
+  }
+  final safeRegion = titleRegion.clamp(0.18, 0.55);
+  final titleHeight = (cardCrop.height * safeRegion).round().clamp(1, cardCrop.height);
+  final titleCrop = img.copyCrop(
+    cardCrop,
+    x: 0,
+    y: 0,
+    width: cardCrop.width,
+    height: titleHeight,
+  );
+  final safeWidth = targetWidth.clamp(320, 2400);
+  return img.copyResize(
+    titleCrop,
+    width: safeWidth,
+    height: (titleCrop.height * safeWidth / titleCrop.width).round().clamp(1, 2400),
+    interpolation: img.Interpolation.cubic,
+  );
+}
+
 /// Picks a plausible card-title line from OCR output.
 /// Card names are normally near the top; long rules text is avoided.
 List<String> extractCardSearchCandidates(String recognizedText) {
@@ -532,6 +581,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
   Future<bool> _processScanPath(String path) async {
     if (!mounted) return false;
     Directory? ocrTempDirectory;
+    String? titleOcrPath;
     setState(() {
       _busy = true;
       _photo = File(path);
@@ -551,6 +601,10 @@ class _CollectorScreenState extends State<CollectorScreen> {
           final ocrFile = File('${ocrTempDirectory.path}/card-ocr.jpg');
           await ocrFile.writeAsBytes(img.encodeJpg(ocrImage, quality: 92), flush: true);
           ocrPath = ocrFile.path;
+          final titleImage = cropCardTitleForOcr(sourceImage);
+          final titleFile = File('${ocrTempDirectory.path}/card-title-ocr.jpg');
+          await titleFile.writeAsBytes(img.encodeJpg(titleImage, quality: 94), flush: true);
+          titleOcrPath = titleFile.path;
         }
       } catch (_) {
         // If preprocessing fails, retain the original image as a safe fallback.
@@ -575,32 +629,41 @@ class _CollectorScreenState extends State<CollectorScreen> {
       ];
       final allLines = <String>[];
       final textBlocks = <String>[];
+      // Read the title band first, then the full card. This is more reliable
+      // than asking OCR to choose a name from the card's small rules text.
+      final ocrPaths = <String>[
+        if (titleOcrPath != null) titleOcrPath,
+        ocrPath,
+      ];
+      scriptLoop:
       for (final script in scripts) {
-        TextRecognizer? recognizer;
-        try {
-          // Keep construction, native processing and disposal inside the same
-          // guarded block. Some Android/Play-services combinations can throw a
-          // PlatformException while a recognizer is being initialized or closed.
-          recognizer = TextRecognizer(script: script);
-          final result = await recognizer.processImage(InputImage.fromFilePath(ocrPath));
-          if (result.text.trim().isNotEmpty) {
-            textBlocks.add(result.text);
-            final extracted = extractCardSearchCandidates(result.text);
-            allLines.addAll(extracted);
-            // One short OCR fragment is often a label or a partial card name.
-            // Keep trying other scripts until we have several title candidates.
-            if (allLines.toSet().length >= 3) break;
-          }
-        } catch (error) {
-          // A language model may be unavailable on this device. Continue with
-          // the remaining scripts instead of aborting the complete card scan.
-          debugPrint('CardArena OCR failed for script: $error');
-        } finally {
+        for (final imagePath in ocrPaths) {
+          TextRecognizer? recognizer;
           try {
-            await recognizer?.close();
+            // Keep construction, native processing and disposal inside the same
+            // guarded block. Some Android/Play-services combinations can throw a
+            // PlatformException while a recognizer is being initialized or closed.
+            recognizer = TextRecognizer(script: script);
+            final result = await recognizer.processImage(InputImage.fromFilePath(imagePath));
+            if (result.text.trim().isNotEmpty) {
+              textBlocks.add(result.text);
+              final extracted = extractCardSearchCandidates(result.text);
+              allLines.addAll(extracted);
+              // Stop once we have enough candidate lines; otherwise try the
+              // other crop and script before declaring the scan unsuccessful.
+              if (allLines.toSet().length >= 3) break scriptLoop;
+            }
           } catch (error) {
-            // Native recognizer cleanup must never turn a valid scan into a crash.
-            debugPrint('CardArena OCR cleanup failed: $error');
+            // A language model may be unavailable on this device. Continue with
+            // the remaining scripts instead of aborting the complete card scan.
+            debugPrint('CardArena OCR failed for script: $error');
+          } finally {
+            try {
+              await recognizer?.close();
+            } catch (error) {
+              // Native recognizer cleanup must never turn a valid scan into a crash.
+              debugPrint('CardArena OCR cleanup failed: $error');
+            }
           }
         }
       }
@@ -687,7 +750,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
   Future<bool> _searchAcrossAllLanguages(List<String> candidates) async {
     final unique = <String>{};
     final cards = <CollectorCard>[];
-    const languages = ['en', 'ja', 'ko', 'zh-cn'];
+    const languages = ['en', 'ja', 'ko', 'zh-cn', 'es', 'de', 'it', 'fr'];
 
     // Run the supported language lookups together. OCR often produces many
     // lines, so limit network lookups to the four strongest title candidates.
