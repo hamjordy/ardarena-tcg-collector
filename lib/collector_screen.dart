@@ -1669,7 +1669,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
     Text(_t('APP_LANGUAGE'), style: const TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w900)),
     const SizedBox(height: 7),
     DropdownButtonFormField<String>(
-      value: _uiLanguage,
+      initialValue: _uiLanguage,
       dropdownColor: _panel,
       decoration: InputDecoration(filled: true, fillColor: _navy,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
