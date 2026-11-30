@@ -17,6 +17,7 @@ class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
   bool _initializing = false;
   Timer? _timer;
   bool _capturing = false;
+  bool _hasAttemptedScan = false;
   bool _torchEnabled = false;
   // Preserve the user's selected focus point across automatic captures.
   Offset _focusPoint = const Offset(0.5, 0.5);
@@ -176,6 +177,7 @@ class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
       setState(() => _status = 'Kaart wordt automatisch herkend…');
       final found = await widget.onFrame(photo.path);
       if (!mounted) return;
+      _hasAttemptedScan = true;
       if (found) {
         _timer?.cancel();
         Navigator.of(context).pop(true);
@@ -288,6 +290,25 @@ class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
                                 ),
                               ],
                             ),
+                            if (_hasAttemptedScan) ...[
+                              const SizedBox(height: 8),
+                              SizedBox(
+                                width: double.infinity,
+                                child: TextButton.icon(
+                                  onPressed: _capturing
+                                      ? null
+                                      : () {
+                                          _timer?.cancel();
+                                          Navigator.of(context).pop(false);
+                                        },
+                                  icon: const Icon(Icons.view_list_rounded),
+                                  label: const Text('BEKIJK HERKENDE SUGGESTIES'),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: const Color(0xFF42C7FF),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
