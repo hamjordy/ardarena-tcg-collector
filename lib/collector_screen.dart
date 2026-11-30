@@ -202,7 +202,9 @@ int scoreCardNameMatch(String cardName, List<String> ocrCandidates) {
     } else {
       final similarity = _ocrNameSimilarity(name, text);
       if (name.runes.length >= 5 && text.runes.length >= 5 && similarity >= 0.78) {
-        final score = (60 + similarity * 20).round();
+        // Scale near-exact OCR matches to the same 0–100 confidence range as
+        // exact matches, so a single misread character can still auto-confirm.
+        final score = (similarity * 100).round();
         if (score > best) best = score;
       }
       final nameParts = cardName.toLowerCase().split(RegExp(r'\s+')).where((part) => part.length > 2);
