@@ -102,6 +102,12 @@ Illustrator
       expect(scoreCardNameMatch('Charizard ex', ['Charizard']), greaterThan(0));
     });
 
+    test('accepts a near-exact card title with one OCR character missing', () {
+      final score = scoreCardNameMatch('Charizard ex', ['Charizrd ex']);
+      expect(score, greaterThanOrEqualTo(90));
+      expect(isConfidentScannerMatch(score), isTrue);
+    });
+
     test('does not match a two-letter suffix inside an unrelated word', () {
       expect(scoreCardNameMatch('Charizard ex', ['Next']), 0);
     });
