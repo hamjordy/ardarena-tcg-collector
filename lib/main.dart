@@ -166,13 +166,21 @@ class _CardArenaSplashScreenState extends State<CardArenaSplashScreen>
                     ),
                   ),
                   const SizedBox(height: 34),
-                  const Text(
-                    'CARD<span>ARENA</span>',
-                    style: TextStyle(
-                      color: Color(0xFFF4F6FF),
-                      fontSize: 30,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 3.2,
+                  RichText(
+                    text: const TextSpan(
+                      style: TextStyle(
+                        color: Color(0xFFF4F6FF),
+                        fontSize: 30,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 3.2,
+                      ),
+                      children: [
+                        TextSpan(text: 'CARD'),
+                        TextSpan(
+                          text: 'ARENA',
+                          style: TextStyle(color: Color(0xFF59D2FF)),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 8),
