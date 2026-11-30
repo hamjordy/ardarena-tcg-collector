@@ -1185,7 +1185,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
           ),
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(dialogContext),
-          child: const Text(_t('SLUITEN'), style: TextStyle(color: _gold)))],
+          child: Text(_t('SLUITEN'), style: TextStyle(color: _gold)))],
       ),
       ),
     );
@@ -1516,7 +1516,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
 
   Widget _collectionPage() => _pageList([
     Row(children: [
-      const Expanded(child: Text(_t('MIJN VERZAMELING'), style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
+      Expanded(child: Text(_t('MIJN VERZAMELING'), style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
       Text('${_collection.length} uniek • $_total totaal', style: const TextStyle(color: Colors.white60, fontSize: 11)),
     ]),
     const SizedBox(height: 12),
@@ -1541,7 +1541,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       DropdownButtonFormField<String>(
         initialValue: _collectionSort,
         dropdownColor: _panel,
-        decoration: const InputDecoration(labelText: _t('Sorteren op'), filled: true, border: OutlineInputBorder()),
+        decoration: InputDecoration(labelText: _t('Sorteren op'), filled: true, border: OutlineInputBorder()),
         items: const [
           DropdownMenuItem(value: 'recent', child: Text(_t('Nieuwste eerst'))),
           DropdownMenuItem(value: 'name', child: Text('Naam A–Z')),
@@ -1554,7 +1554,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       DropdownButtonFormField<String>(
         initialValue: _collectionLanguageFilter,
         dropdownColor: _panel,
-        decoration: const InputDecoration(labelText: _t('Filter op kaarttaal'), filled: true, border: OutlineInputBorder()),
+        decoration: InputDecoration(labelText: _t('Filter op kaarttaal'), filled: true, border: OutlineInputBorder()),
         items: const [
           DropdownMenuItem(value: 'all', child: Text(_t('Alle talen'))),
           DropdownMenuItem(value: 'en', child: Text('Engels')),
@@ -1573,7 +1573,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
               _collectionSearch.clear();
               setState(() { _collectionQuery = ''; _collectionLanguageFilter = 'all'; });
             },
-            child: const Text(_t('Filters wissen')),
+            child: Text(_t('Filters wissen')),
           ),
       ]),
       const SizedBox(height: 8),
@@ -1581,7 +1581,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
     ] else Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18)),
-      child: const Column(children: [
+      child: Column(children: [
         Icon(Icons.collections_bookmark_rounded, color: _gold, size: 42),
         SizedBox(height: 10),
         Text(_t('Je verzameling is nog leeg'), style: TextStyle(color: _white, fontWeight: FontWeight.w800)),
@@ -1592,7 +1592,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
 
   Widget _wishlistPage() => _pageList([
     Row(children: [
-      const Expanded(child: Text(_t('MIJN VERLANGLIJST'), style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
+      Expanded(child: Text(_t('MIJN VERLANGLIJST'), style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
       Text('${_visibleWishlist.length} van ${_wishlist.length}', style: const TextStyle(color: Colors.white60, fontSize: 11)),
       IconButton(
         tooltip: 'Verlanglijst leegmaken',
@@ -1620,7 +1620,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
     DropdownButtonFormField<String>(
       initialValue: _wishlistSort,
       dropdownColor: _panel,
-      decoration: const InputDecoration(labelText: _t('Verlanglijst sorteren'), filled: true, border: OutlineInputBorder()),
+      decoration: InputDecoration(labelText: _t('Verlanglijst sorteren'), filled: true, border: OutlineInputBorder()),
       items: const [
         DropdownMenuItem(value: 'recent', child: Text(_t('Nieuwste eerst'))),
         DropdownMenuItem(value: 'name', child: Text('Naam A–Z')),
@@ -1632,7 +1632,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
     DropdownButtonFormField<String>(
       initialValue: _wishlistLanguageFilter,
       dropdownColor: _panel,
-      decoration: const InputDecoration(labelText: _t('Filter verlanglijst op taal'), filled: true, border: OutlineInputBorder()),
+      decoration: InputDecoration(labelText: _t('Filter verlanglijst op taal'), filled: true, border: OutlineInputBorder()),
       items: const [
         DropdownMenuItem(value: 'all', child: Text(_t('Alle talen'))),
         DropdownMenuItem(value: 'en', child: Text('Engels')),
@@ -1650,13 +1650,13 @@ class _CollectorScreenState extends State<CollectorScreen> {
             _wishlistSearch.clear();
             setState(() { _wishlistQuery = ''; _wishlistLanguageFilter = 'all'; });
           },
-          child: const Text(_t('Verlanglijstfilters wissen')),
+          child: Text(_t('Verlanglijstfilters wissen')),
         ),
       ),
     const SizedBox(height: 10),
     if (_visibleWishlist.isEmpty)
-      const Padding(
-        padding: EdgeInsets.all(18),
+      Padding(
+        padding: const EdgeInsets.all(18),
         child: Text(_t('Je verlanglijst is nog leeg of bevat geen resultaten.'), textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 12)),
       )
     else
@@ -1721,7 +1721,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
         Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(_t('JOUW KAARTENCOLLECTIE'),
+            Text(_t('JOUW KAARTENCOLLECTIE'),
               style: TextStyle(color: Colors.white70, fontSize: 10,
                 fontWeight: FontWeight.w800)),
             Text('$_total kaarten',
@@ -1836,11 +1836,11 @@ class _CollectorScreenState extends State<CollectorScreen> {
       const SizedBox(height: 14),
       Row(children: [
         Expanded(child: ElevatedButton.icon(onPressed: _busy ? null : () => _scan(ImageSource.camera),
-          icon: const Icon(Icons.camera_alt_rounded), label: const Text(_t('LIVE SCANNEN')),
+          icon: const Icon(Icons.camera_alt_rounded), label: Text(_t('LIVE SCANNEN')),
           style: ElevatedButton.styleFrom(backgroundColor: _gold, foregroundColor: _navy))),
         const SizedBox(width: 10),
         Expanded(child: OutlinedButton.icon(onPressed: _busy ? null : () => _scan(ImageSource.gallery),
-          icon: const Icon(Icons.photo_library_rounded), label: const Text(_t('FOTO KIEZEN')),
+          icon: const Icon(Icons.photo_library_rounded), label: Text(_t('FOTO KIEZEN')),
           style: OutlinedButton.styleFrom(foregroundColor: _white, side: const BorderSide(color: _blue)))),
       ]),
     ]));
@@ -1900,7 +1900,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       const SizedBox(height: 10),
       SizedBox(width: double.infinity, child: FilledButton.icon(
         onPressed: _busy ? null : () => _searchCards(),
-        icon: const Icon(Icons.search_rounded), label: const Text(_t('ZOEK KAARTEN')))),
+        icon: const Icon(Icons.search_rounded), label: Text(_t('ZOEK KAARTEN')))),
     ]));
 
   Widget _resultCard(CollectorCard c) => _cardRow(c, true);
@@ -1918,7 +1918,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(c.name, style: const TextStyle(color: _white, fontWeight: FontWeight.w900)),
         Text('${c.language.toUpperCase()} • ${c.id}', style: const TextStyle(color: Colors.white54, fontSize: 10)),
-        const Text(_t('Nog gezocht'), style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w800)),
+        Text(_t('Nog gezocht'), style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w800)),
       ])),
       IconButton(onPressed: () => _moveWishlistToCollection(c),
         tooltip: 'Gevonden: toevoegen aan verzameling',
@@ -1955,7 +1955,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
         ),
         actions: [TextButton(
           onPressed: () => Navigator.pop(dialogContext),
-          child: const Text(_t('SLUITEN'), style: TextStyle(color: _gold)),
+          child: Text(_t('SLUITEN'), style: TextStyle(color: _gold)),
         )],
       ),
     );
