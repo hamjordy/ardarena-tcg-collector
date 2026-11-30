@@ -24,6 +24,7 @@ const _white = Color(0xFFF1F3FF);
 const _key = 'cardarena_collection_v1';
 const _wishlistKey = 'cardarena_wishlist_v1';
 const _priceCacheKey = 'cardarena_price_cache_v1';
+const Map<String, Map<String, String>> _appTranslations = {"nl":{"Home":"Home","Scanner":"Scanner","Collection":"Collectie","Wishlist":"Verlanglijst","More":"Meer","SETTINGS":"BEHEER & INSTELLINGEN","BACKUP_EXPORT":"BACK-UP EN EXPORT","CARDS_PROGRESS":"KAARTEN EN VOORTGANG","CARD_LANGUAGE":"KAARTTAAL","APP_LANGUAGE":"APP-TAAL","Export backup":"Back-up exporteren","Import backup":"Back-up importeren","Export CSV":"CSV exporteren","Search card name":"Zoek kaartnaam"},"en":{"Home":"Home","Scanner":"Scanner","Collection":"Collection","Wishlist":"Wishlist","More":"More","SETTINGS":"SETTINGS & MANAGEMENT","BACKUP_EXPORT":"BACKUP & EXPORT","CARDS_PROGRESS":"CARDS & PROGRESS","CARD_LANGUAGE":"CARD LANGUAGE","APP_LANGUAGE":"APP LANGUAGE","Export backup":"Export backup","Import backup":"Import backup","Export CSV":"Export CSV","Search card name":"Search card name"},"ja":{"Home":"ホーム","Scanner":"スキャナー","Collection":"コレクション","Wishlist":"ほしい物リスト","More":"その他","SETTINGS":"設定と管理","BACKUP_EXPORT":"バックアップとエクスポート","CARDS_PROGRESS":"カードと進行状況","CARD_LANGUAGE":"カードの言語","APP_LANGUAGE":"アプリの言語","Export backup":"バックアップをエクスポート","Import backup":"バックアップをインポート","Export CSV":"CSVをエクスポート","Search card name":"カード名を検索"},"ko":{"Home":"홈","Scanner":"스캐너","Collection":"컬렉션","Wishlist":"위시리스트","More":"더보기","SETTINGS":"설정 및 관리","BACKUP_EXPORT":"백업 및 내보내기","CARDS_PROGRESS":"카드 및 진행 상황","CARD_LANGUAGE":"카드 언어","APP_LANGUAGE":"앱 언어","Export backup":"백업 내보내기","Import backup":"백업 가져오기","Export CSV":"CSV 내보내기","Search card name":"카드 이름 검색"},"zh-cn":{"Home":"首页","Scanner":"扫描器","Collection":"收藏","Wishlist":"愿望清单","More":"更多","SETTINGS":"设置与管理","BACKUP_EXPORT":"备份与导出","CARDS_PROGRESS":"卡牌与进度","CARD_LANGUAGE":"卡牌语言","APP_LANGUAGE":"应用语言","Export backup":"导出备份","Import backup":"导入备份","Export CSV":"导出 CSV","Search card name":"搜索卡牌名称"}};
 
 class CollectorLanguage {
   const CollectorLanguage(this.code, this.label, this.nativeLabel);
@@ -287,8 +288,23 @@ class _CollectorScreenState extends State<CollectorScreen> {
   String _wishlistLanguageFilter = 'all';
   String _collectionLanguageFilter = 'all';
   List<CollectorCard> _results = [];
-  String _language = 'en';
+  String _language = 'en'; // language of card data/search
+  String _uiLanguage = 'nl'; // language of the app interface
   String? _message, _ocrText;
+
+  static const _uiLanguages = <String, String>{
+    'nl': 'Nederlands', 'en': 'English', 'ja': '日本語',
+    'ko': '한국어', 'zh-cn': '简体中文',
+  };
+
+  String _t(String key) => _appTranslations[_uiLanguage]?[key] ??
+      _appTranslations['en']?[key] ?? key;
+
+  Future<void> _setUiLanguage(String code) async {
+    setState(() => _uiLanguage = code);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('cardarena_ui_language_v1', code);
+  }
   File? _photo;
   bool _busy = false;
   final Map<String, String> _prices = {};
@@ -319,6 +335,8 @@ class _CollectorScreenState extends State<CollectorScreen> {
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
+    _uiLanguage = _uiLanguages.containsKey(prefs.getString('cardarena_ui_language_v1'))
+        ? prefs.getString('cardarena_ui_language_v1')! : 'nl';
     final saved = prefs.getStringList(_key) ?? [];
     final restored = restoreCollectorCards(saved);
     final cachedPrices = prefs.getString(_priceCacheKey);
@@ -1416,11 +1434,11 @@ class _CollectorScreenState extends State<CollectorScreen> {
       selectedIndex: _selectedPage,
       onDestinationSelected: (index) => setState(() => _selectedPage = index),
       destinations: const [
-        NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard_rounded), label: 'Home'),
-        NavigationDestination(icon: Icon(Icons.document_scanner_outlined), selectedIcon: Icon(Icons.document_scanner_rounded), label: 'Scanner'),
-        NavigationDestination(icon: Icon(Icons.collections_bookmark_outlined), selectedIcon: Icon(Icons.collections_bookmark_rounded), label: 'Collectie'),
-        NavigationDestination(icon: Icon(Icons.favorite_border_rounded), selectedIcon: Icon(Icons.favorite_rounded), label: 'Verlanglijst'),
-        NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded), label: 'Meer'),
+        NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard_rounded), label: _t('Home')),
+        NavigationDestination(icon: Icon(Icons.document_scanner_outlined), selectedIcon: Icon(Icons.document_scanner_rounded), label: _t('Scanner')),
+        NavigationDestination(icon: Icon(Icons.collections_bookmark_outlined), selectedIcon: Icon(Icons.collections_bookmark_rounded), label: _t('Collection')),
+        NavigationDestination(icon: Icon(Icons.favorite_border_rounded), selectedIcon: Icon(Icons.favorite_rounded), label: _t('Wishlist')),
+        NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded), label: _t('More')),
       ],
     ),
   );
@@ -1641,30 +1659,43 @@ class _CollectorScreenState extends State<CollectorScreen> {
   ]);
 
   Widget _settingsPage() => _pageList([
-    const Text('BEHEER & INSTELLINGEN', style: TextStyle(color: _white, fontWeight: FontWeight.w900)),
+    Text(_t('SETTINGS'), style: TextStyle(color: _white, fontWeight: FontWeight.w900)),
     const SizedBox(height: 12),
+    Text(_t('APP_LANGUAGE'), style: const TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w900)),
+    const SizedBox(height: 7),
+    DropdownButtonFormField<String>(
+      value: _uiLanguage,
+      dropdownColor: _panel,
+      decoration: InputDecoration(filled: true, fillColor: _navy,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+      items: _uiLanguages.entries.map((entry) => DropdownMenuItem(
+        value: entry.key, child: Text(entry.value, style: const TextStyle(color: _white)),
+      )).toList(),
+      onChanged: (value) { if (value != null) _setUiLanguage(value); },
+    ),
+    const SizedBox(height: 14),
     _visualCatalogPanel(),
     const SizedBox(height: 14),
     _searchPanel(),
     const SizedBox(height: 14),
-    const Text('BACK-UP EN EXPORT', style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w900)),
+    Text(_t('BACKUP_EXPORT'), style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w900)),
     const SizedBox(height: 8),
     Wrap(spacing: 8, runSpacing: 8, children: [
       OutlinedButton.icon(
         onPressed: _collection.isEmpty && _wishlist.isEmpty ? null : _exportCollection,
-        icon: const Icon(Icons.upload_rounded), label: const Text('Back-up exporteren'),
+        icon: const Icon(Icons.upload_rounded), label: Text(_t('Export backup')),
       ),
       OutlinedButton.icon(
         onPressed: _importCollection,
-        icon: const Icon(Icons.download_rounded), label: const Text('Back-up importeren'),
+        icon: const Icon(Icons.download_rounded), label: Text(_t('Import backup')),
       ),
       OutlinedButton.icon(
         onPressed: _collection.isEmpty && _wishlist.isEmpty ? null : _exportCollectionCsv,
-        icon: const Icon(Icons.table_view_rounded), label: const Text('CSV exporteren'),
+        icon: const Icon(Icons.table_view_rounded), label: Text(_t('Export CSV')),
       ),
     ]),
     const SizedBox(height: 18),
-    const Text('KAARTEN EN VOORTGANG', style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w900)),
+    Text(_t('CARDS_PROGRESS'), style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w900)),
     const SizedBox(height: 8),
     _setProgressPanel(),
   ]);
@@ -1844,7 +1875,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
   Widget _searchPanel() => Container(padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(20)),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('KAARTTAAL', style: TextStyle(color: _gold, fontSize: 10, fontWeight: FontWeight.w900)),
+      Text(_t('CARD_LANGUAGE'), style: TextStyle(color: _gold, fontSize: 10, fontWeight: FontWeight.w900)),
       const SizedBox(height: 8),
       DropdownButtonFormField<String>(
         initialValue: _language, dropdownColor: _panel,
@@ -1857,7 +1888,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
       ),
       const SizedBox(height: 12),
       TextField(controller: _search, style: const TextStyle(color: _white),
-        decoration: InputDecoration(hintText: 'Zoek kaartnaam',
+        decoration: InputDecoration(hintText: _t('Search card name'),
           prefixIcon: const Icon(Icons.search_rounded),
           suffixIcon: IconButton(onPressed: _search.clear, icon: const Icon(Icons.close_rounded))),
         onSubmitted: (_) => _searchCards()),
