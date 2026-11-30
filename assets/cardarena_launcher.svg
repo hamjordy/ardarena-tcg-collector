@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#07142f"/><stop offset=".55" stop-color="#160b3b"/><stop offset="1" stop-color="#050713"/></linearGradient>
+ <linearGradient id="purple" x2="1" y2="1"><stop stop-color="#8b5cff"/><stop offset=".5" stop-color="#e000ff"/><stop offset="1" stop-color="#6c2cff"/></linearGradient>
+ <linearGradient id="silver" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#aeb9d8"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#225fff" stop-opacity=".85"/><stop offset="1" stop-color="#09112c" stop-opacity="0"/></radialGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="1024" height="1024" rx="210" fill="url(#bg)"/>
+<circle cx="512" cy="405" r="430" fill="url(#glow)"/>
+<rect x="100" y="100" width="824" height="824" rx="175" fill="none" stroke="url(#purple)" stroke-width="20"/>
+<g opacity=".95">
+ <rect x="190" y="235" width="300" height="430" rx="36" transform="rotate(-15 340 450)" fill="#111a48" stroke="#f3bd32" stroke-width="15"/>
+ <path d="M330 330l-65 150h82l-25 115 125-185h-88l36-80z" fill="#ffca38" stroke="#fff0a0" stroke-width="8" stroke-linejoin="round"/>
+ <rect x="535" y="230" width="300" height="430" rx="36" transform="rotate(15 685 445)" fill="#191143" stroke="#9d63ff" stroke-width="15"/>
+ <path d="M635 390c65-80 145-80 190 0-45 80-125 80-190 0z" fill="none" stroke="#c38aff" stroke-width="22"/>
+ <circle cx="730" cy="390" r="35" fill="#c38aff"/>
+</g>
+<rect x="365" y="165" width="294" height="390" rx="45" fill="#0b1c48" stroke="url(#silver)" stroke-width="22"/>
+<rect x="390" y="190" width="244" height="340" rx="28" fill="none" stroke="#258aff" stroke-width="10"/>
+<path d="M512 228v260M392 358h240" stroke="#268aff" stroke-width="7" opacity=".8"/>
+<circle cx="512" cy="358" r="112" fill="#080d22" stroke="#fff" stroke-width="17"/>
+<path d="M400 358a112 112 0 0 1 224 0z" fill="#ff354c"/>
+<path d="M400 358a112 112 0 0 0 224 0z" fill="#e9eefb"/>
+<path d="M400 358h224" stroke="#080d22" stroke-width="22"/>
+<circle cx="512" cy="358" r="37" fill="#fff" stroke="#080d22" stroke-width="17"/>
+<ellipse cx="512" cy="725" rx="380" ry="115" fill="none" stroke="url(#purple)" stroke-width="34" transform="rotate(-8 512 725)"/>
+<path d="M170 730c150-95 520-120 690-15" fill="none" stroke="#ff6cff" stroke-width="12" opacity=".8"/>
+<text x="512" y="775" text-anchor="middle" font-family="Arial,sans-serif" font-size="170" font-weight="900" letter-spacing="-18" fill="url(#silver)" stroke="#080916" stroke-width="22" paint-order="stroke">CA</text>
+<text x="512" y="866" text-anchor="middle" font-family="Arial,sans-serif" font-size="48" font-weight="800" letter-spacing="8" fill="#fff">TCG COLLECTOR</text>
+</svg>
