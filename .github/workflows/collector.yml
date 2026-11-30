@@ -38,6 +38,48 @@ jobs:
         run: |
           flutter create --platforms=android --project-name cardarena_tcg_collector .
           sed -i 's/android:label="[^"]*"/android:label="CardArena TCG Collector"/' android/app/src/main/AndroidManifest.xml
+      - name: Configure CardArena Android launcher icon
+        run: |
+          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/mipmap-anydpi-v26
+          cat > android/app/src/main/res/drawable/ic_launcher_background.xml <<'EOF'
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="24dp" />
+              <gradient android:angle="135" android:startColor="#07142F" android:centerColor="#160B3B" android:endColor="#050713" />
+          </shape>
+          EOF
+          cat > android/app/src/main/res/drawable/ic_launcher_foreground.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#00000000" android:strokeColor="#B45CFF" android:strokeWidth="2.5"
+                  android:pathData="M12,12 L96,12 L96,96 L12,96 Z" />
+              <path android:fillColor="#17204A" android:strokeColor="#F4C84A" android:strokeWidth="2"
+                  android:pathData="M18,31 L39,25 L49,66 L28,72 Z" />
+              <path android:fillColor="#FFC83D" android:pathData="M32,34 L25,49 L34,48 L30,62 L43,43 L35,44 Z" />
+              <path android:fillColor="#211448" android:strokeColor="#A979FF" android:strokeWidth="2"
+                  android:pathData="M68,25 L89,31 L79,72 L58,66 Z" />
+              <path android:fillColor="#00000000" android:strokeColor="#C69AFF" android:strokeWidth="2.5"
+                  android:pathData="M64,48 C71,38 82,38 88,48 C82,58 71,58 64,48 Z" />
+              <path android:fillColor="#0B1C48" android:strokeColor="#FFFFFF" android:strokeWidth="2.5"
+                  android:pathData="M39,16 L69,16 L69,58 L39,58 Z" />
+              <path android:fillColor="#FF4055" android:pathData="M42,37 A12,12 0,0 1,66 37 Z" />
+              <path android:fillColor="#EAF0FF" android:pathData="M42,37 A12,12 0,0 0,66 37 Z" />
+              <path android:strokeColor="#080D22" android:strokeWidth="2.5" android:pathData="M42,37 L66,37" />
+              <path android:fillColor="#FFFFFF" android:strokeColor="#080D22" android:strokeWidth="2"
+                  android:pathData="M51,37 A3,3 0,1 0,57 37 A3,3 0,1 0,51 37" />
+              <path android:fillColor="#00000000" android:strokeColor="#D33CFF" android:strokeWidth="3"
+                  android:pathData="M8,78 C26,58 75,59 100,78" />
+              <path android:fillColor="#FFFFFF" android:pathData="M20,78 L20,72 L24,72 L24,69 L30,69 L30,72 L37,72 L37,78 L32,78 L32,84 L25,84 L25,78 Z" />
+              <path android:fillColor="#B65CFF" android:pathData="M49,69 L58,69 L53,78 L63,78 L45,91 L50,81 L42,81 Z" />
+              <path android:fillColor="#FFFFFF" android:pathData="M71,84 L76,69 L82,69 L88,84 L82,84 L81,81 L77,81 L76,84 Z" />
+          </vector>
+          EOF
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          EOF
+          sed -i 's/android:label="[^"]*"/android:label="CardArena TCG Collector" android:icon="@mipmap\/ic_launcher"/' android/app/src/main/AndroidManifest.xml
       - name: Add camera permission
         run: sed -i '/<application/i\    <uses-permission android:name="android.permission.CAMERA" />' android/app/src/main/AndroidManifest.xml
       - name: Add multilingual ML Kit dependencies
