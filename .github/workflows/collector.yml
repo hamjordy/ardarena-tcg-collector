@@ -94,13 +94,21 @@ jobs:
           }
           EOF
       - name: Install Android NDK with retry
+        shell: bash
         run: |
           NDK_VERSION="28.2.13676358"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found under $SDK_ROOT/cmdline-tools" >&2
+            find /usr/local/lib/android /opt -type f -name sdkmanager -print 2>/dev/null | head -20
+            exit 1
+          fi
           for attempt in 1 2 3; do
-            if yes | sdkmanager --licenses >/dev/null && sdkmanager --install "ndk;${NDK_VERSION}"; then
+            if "$SDKMANAGER" --install "ndk;${NDK_VERSION}"; then
               exit 0
             fi
-            rm -rf "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk/${NDK_VERSION}"
+            rm -rf "$SDK_ROOT/ndk/${NDK_VERSION}"
             sleep 10
           done
           echo "Android NDK installation failed after 3 attempts" >&2
