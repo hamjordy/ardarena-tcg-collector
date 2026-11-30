@@ -1354,261 +1354,289 @@ class _CollectorScreenState extends State<CollectorScreen> {
           .toList(),
       _wishlistSort);
 
+  int _selectedPage = 0;
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: _navy,
-    appBar: AppBar(backgroundColor: _navy, title: const Column(
-      crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('CARD COLLECTOR', style: TextStyle(color: _white, fontWeight: FontWeight.w900, letterSpacing: 1)),
-        Text('SCAN • VERZAMEL • BEHEER', style: TextStyle(color: _gold, fontSize: 10, fontWeight: FontWeight.w800)),
-      ])),
-    body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
-      _summary(),
-      const SizedBox(height: 14),
-      _setProgressPanel(),
-      const SizedBox(height: 14),
-      _scannerPanel(),
-      const SizedBox(height: 12),
-      _visualCatalogPanel(),
-      const SizedBox(height: 14),
-      _searchPanel(),
-      if (_busy) const Padding(padding: EdgeInsets.all(20),
-        child: Center(child: CircularProgressIndicator(color: _gold))),
-      if (_message != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Text(_message!, style: const TextStyle(color: Colors.white70, fontSize: 12))),
-      if (_photo != null) Container(height: 180, margin: const EdgeInsets.only(bottom: 12),
-        decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(14),
-          image: DecorationImage(image: FileImage(_photo!), fit: BoxFit.contain))),
-      if (_ocrText != null && _ocrText!.isNotEmpty) ExpansionTile(
-        title: const Text('Herkenningstekst bekijken', style: TextStyle(color: Colors.white70, fontSize: 12)),
-        children: [SelectableText(_ocrText!, style: const TextStyle(color: Colors.white60, fontSize: 11))]),
-      if (_results.isNotEmpty) ...[
-        const Text('MOGELIJKE KAARTEN', style: TextStyle(color: _gold, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 8), ..._results.map(_resultCard),
+    appBar: AppBar(
+      backgroundColor: _navy,
+      title: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('CARD ARENA', style: TextStyle(color: _white, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+          Text('TCG COLLECTOR', style: TextStyle(color: _gold, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 2)),
+        ],
+      ),
+    ),
+    body: SafeArea(child: IndexedStack(
+      index: _selectedPage,
+      children: [
+        _dashboardPage(),
+        _scannerPage(),
+        _collectionPage(),
+        _wishlistPage(),
+        _settingsPage(),
       ],
-      if (_wishlist.isNotEmpty) ...[
-        const SizedBox(height: 22),
-        Row(children: [
-          const Expanded(child: Text('VERLANGLIJST', style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
-          Text('${_visibleWishlist.length} van ${_wishlist.length} gezocht',
-            style: const TextStyle(color: Colors.white60, fontSize: 11)),
-          IconButton(
-            tooltip: 'Verlanglijst leegmaken',
-            onPressed: _wishlist.isEmpty ? null : _clearWishlist,
-            icon: const Icon(Icons.delete_sweep_rounded, color: Colors.white60),
-          ),
-        ]),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _wishlistSearch,
-          style: const TextStyle(color: _white),
-          decoration: InputDecoration(
-            hintText: 'Zoek op naam, kaartnummer of taal…',
-            prefixIcon: const Icon(Icons.search_rounded),
-            suffixIcon: _wishlistQuery.isEmpty ? null : IconButton(
-              onPressed: () {
-                _wishlistSearch.clear();
-                setState(() => _wishlistQuery = '');
-              },
-              icon: const Icon(Icons.close_rounded),
-              tooltip: 'Zoekopdracht wissen',
-            ),
-            filled: true,
-            fillColor: _panel,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          onChanged: (value) => setState(() => _wishlistQuery = value),
-        ),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          initialValue: _wishlistSort,
-          dropdownColor: _panel,
-          decoration: InputDecoration(
-            labelText: 'Verlanglijst sorteren',
-            labelStyle: const TextStyle(color: Colors.white60),
-            filled: true,
-            fillColor: _panel,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          items: const [
-            DropdownMenuItem(value: 'recent', child: Text('Nieuwste eerst')),
-            DropdownMenuItem(value: 'name', child: Text('Naam A–Z')),
-            DropdownMenuItem(value: 'set', child: Text('Set & kaartnummer')),
-          ],
-          onChanged: (value) {
-            if (value != null) setState(() => _wishlistSort = value);
-          },
-        ),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          initialValue: _wishlistLanguageFilter,
-          dropdownColor: _panel,
-          decoration: InputDecoration(
-            labelText: 'Filter verlanglijst op taal',
-            labelStyle: const TextStyle(color: Colors.white60),
-            filled: true,
-            fillColor: _panel,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          items: const [
-            DropdownMenuItem(value: 'all', child: Text('Alle talen')),
-            DropdownMenuItem(value: 'en', child: Text('Engels')),
-            DropdownMenuItem(value: 'ja', child: Text('Japans')),
-            DropdownMenuItem(value: 'ko', child: Text('Koreaans')),
-            DropdownMenuItem(value: 'zh-cn', child: Text('Vereenvoudigd Chinees')),
-          ],
-          onChanged: (value) {
-            if (value != null) setState(() => _wishlistLanguageFilter = value);
-          },
-        ),
-        if (_wishlistQuery.isNotEmpty || _wishlistLanguageFilter != 'all')
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: () {
-                _wishlistSearch.clear();
-                setState(() {
-                  _wishlistQuery = '';
-                  _wishlistLanguageFilter = 'all';
-                });
-              },
-              child: const Text('Verlanglijstfilters wissen'),
-            ),
-          ),
-        const SizedBox(height: 10),
-        if (_visibleWishlist.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(14),
-            child: Text('Geen verlanglijstkaarten gevonden.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white60, fontSize: 12)),
-          )
-        else
-          ..._visibleWishlist.map(_wishlistCard),
+    )),
+    bottomNavigationBar: NavigationBar(
+      backgroundColor: const Color(0xFF101329),
+      indicatorColor: _blue.withValues(alpha: .24),
+      selectedIndex: _selectedPage,
+      onDestinationSelected: (index) => setState(() => _selectedPage = index),
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard_rounded), label: 'Home'),
+        NavigationDestination(icon: Icon(Icons.document_scanner_outlined), selectedIcon: Icon(Icons.document_scanner_rounded), label: 'Scanner'),
+        NavigationDestination(icon: Icon(Icons.collections_bookmark_outlined), selectedIcon: Icon(Icons.collections_bookmark_rounded), label: 'Collectie'),
+        NavigationDestination(icon: Icon(Icons.favorite_border_rounded), selectedIcon: Icon(Icons.favorite_rounded), label: 'Verlanglijst'),
+        NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded), label: 'Meer'),
       ],
-      const SizedBox(height: 22),
-      Row(children: [
-        const Expanded(child: Text('MIJN VERZAMELING', style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
-        IconButton(
-          onPressed: _collection.isEmpty && _wishlist.isEmpty ? null : _exportCollection,
-          tooltip: 'Back-up kopiëren',
-          icon: const Icon(Icons.upload_rounded, color: _gold),
-        ),
-        IconButton(
-          onPressed: _importCollection,
-          tooltip: 'Back-up importeren',
-          icon: const Icon(Icons.download_rounded, color: _gold),
-        ),
-        IconButton(
-          onPressed: _collection.isEmpty && _wishlist.isEmpty ? null : _exportCollectionCsv,
-          tooltip: 'Exporteren als CSV',
-          icon: const Icon(Icons.table_view_rounded, color: _gold),
-        ),
-        Text(_collection.length.toString() + ' uniek • ' + _total.toString() + ' totaal',
-          style: const TextStyle(color: Colors.white60, fontSize: 11)),
-      ]),
-      const SizedBox(height: 10),
-      if (_collection.isNotEmpty) ...[
-        TextField(
-          style: const TextStyle(color: _white),
-          decoration: InputDecoration(
-            hintText: 'Zoek in je verzameling…',
-            prefixIcon: const Icon(Icons.search_rounded),
-            suffixIcon: _collectionQuery.isEmpty ? null : IconButton(
-              onPressed: () {
-                _collectionSearch.clear();
-                setState(() => _collectionQuery = '');
-              },
-              icon: const Icon(Icons.close_rounded),
-              tooltip: 'Zoekopdracht wissen',
-            ),
-            filled: true,
-            fillColor: _panel,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          controller: _collectionSearch,
-          onChanged: (value) => setState(() => _collectionQuery = value),
-        ),
-        const SizedBox(height: 10),
-        DropdownButtonFormField<String>(
-          initialValue: _collectionSort,
-          dropdownColor: _panel,
-          decoration: InputDecoration(
-            labelText: 'Sorteren op',
-            labelStyle: const TextStyle(color: Colors.white60),
-            filled: true,
-            fillColor: _panel,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          items: const [
-            DropdownMenuItem(value: 'recent', child: Text('Nieuwste eerst')),
-            DropdownMenuItem(value: 'name', child: Text('Naam A–Z')),
-            DropdownMenuItem(value: 'quantity', child: Text('Meeste exemplaren')),
-            DropdownMenuItem(value: 'set', child: Text('Set & kaartnummer')),
-          ],
-          onChanged: (value) {
-            if (value != null) setState(() => _collectionSort = value);
-          },
-        ),
-        const SizedBox(height: 10),
-        DropdownButtonFormField<String>(
-          initialValue: _collectionLanguageFilter,
-          dropdownColor: _panel,
-          decoration: InputDecoration(
-            labelText: 'Filter op kaarttaal',
-            labelStyle: const TextStyle(color: Colors.white60),
-            filled: true,
-            fillColor: _panel,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          items: const [
-            DropdownMenuItem(value: 'all', child: Text('Alle talen')),
-            DropdownMenuItem(value: 'en', child: Text('Engels')),
-            DropdownMenuItem(value: 'ja', child: Text('Japans')),
-            DropdownMenuItem(value: 'ko', child: Text('Koreaans')),
-            DropdownMenuItem(value: 'zh-cn', child: Text('Vereenvoudigd Chinees')),
-          ],
-          onChanged: (value) {
-            if (value != null) setState(() => _collectionLanguageFilter = value);
-          },
-        ),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: Text(
-            '${_visibleCollection.length} van ${_collection.length} kaartsoorten zichtbaar',
-            style: const TextStyle(color: Colors.white54, fontSize: 11),
-          )),
-          if (_collectionQuery.isNotEmpty || _collectionLanguageFilter != 'all')
-            TextButton(
-              onPressed: () {
-                _collectionSearch.clear();
-                setState(() {
-                  _collectionQuery = '';
-                  _collectionLanguageFilter = 'all';
-                });
-              },
-              child: const Text('Filters wissen'),
-            ),
-        ]),
-      ],
-      if (_collection.isEmpty) Container(padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18)),
-        child: const Column(children: [
-          Icon(Icons.collections_bookmark_rounded, color: _gold, size: 42),
-          SizedBox(height: 10),
-          Text('Je verzameling is nog leeg', style: TextStyle(color: _white, fontWeight: FontWeight.w800)),
-          Text('Scan een kaart of zoek op naam en voeg hem toe.',
-            textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 12)),
-        ]))
-      else if (_visibleCollection.isEmpty)
-        const Padding(
-          padding: EdgeInsets.all(18),
-          child: Text('Geen kaarten gevonden voor deze zoekopdracht.',
-            style: TextStyle(color: Colors.white60), textAlign: TextAlign.center),
-        )
-      else ..._visibleCollection.map(_collectionCard),
-    ])),
+    ),
   );
+
+  Widget _pageList(List<Widget> children) => ListView(
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+    children: children,
+  );
+
+  Widget _dashboardPage() => _pageList([
+    _summary(),
+    const SizedBox(height: 14),
+    _setProgressPanel(),
+    const SizedBox(height: 18),
+    const Text('SNEL NAAR', style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+    const SizedBox(height: 10),
+    _dashboardAction(Icons.document_scanner_rounded, 'Live kaartscanner', 'Herken kaarten met je camera', 1),
+    _dashboardAction(Icons.collections_bookmark_rounded, 'Mijn verzameling', '${_collection.length} unieke kaartsoorten', 2),
+    _dashboardAction(Icons.favorite_rounded, 'Verlanglijst', '${_wishlist.length} kaarten op je lijst', 3),
+    _dashboardAction(Icons.settings_rounded, 'Beheer en instellingen', 'Back-ups, catalogus en kaarttaal', 4),
+  ]);
+
+  Widget _dashboardAction(IconData icon, String title, String subtitle, int page) => Card(
+    color: _panel,
+    margin: const EdgeInsets.only(bottom: 9),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+    child: ListTile(
+      leading: Icon(icon, color: _gold, size: 27),
+      title: Text(title, style: const TextStyle(color: _white, fontWeight: FontWeight.w800)),
+      subtitle: Text(subtitle, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+      trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white54),
+      onTap: () => setState(() => _selectedPage = page),
+    ),
+  );
+
+  Widget _scannerPage() => _pageList([
+    _scannerPanel(),
+    const SizedBox(height: 12),
+    _visualCatalogPanel(),
+    const SizedBox(height: 14),
+    _searchPanel(),
+    if (_busy) const Padding(
+      padding: EdgeInsets.all(20),
+      child: Center(child: CircularProgressIndicator(color: _gold)),
+    ),
+    if (_message != null) Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Text(_message!, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+    ),
+    if (_photo != null) Container(
+      height: 180,
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.black,
+        borderRadius: BorderRadius.circular(14),
+        image: DecorationImage(image: FileImage(_photo!), fit: BoxFit.contain),
+      ),
+    ),
+    if (_ocrText != null && _ocrText!.isNotEmpty) ExpansionTile(
+      title: const Text('Herkenningstekst bekijken', style: TextStyle(color: Colors.white70, fontSize: 12)),
+      children: [SelectableText(_ocrText!, style: const TextStyle(color: Colors.white60, fontSize: 11))],
+    ),
+    if (_results.isNotEmpty) ...[
+      const SizedBox(height: 8),
+      const Text('MOGELIJKE KAARTEN', style: TextStyle(color: _gold, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 8),
+      ..._results.map(_resultCard),
+    ],
+  ]);
+
+  Widget _collectionPage() => _pageList([
+    Row(children: [
+      const Expanded(child: Text('MIJN VERZAMELING', style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
+      Text('${_collection.length} uniek • $_total totaal', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+    ]),
+    const SizedBox(height: 12),
+    if (_collection.isNotEmpty) ...[
+      TextField(
+        style: const TextStyle(color: _white),
+        decoration: InputDecoration(
+          hintText: 'Zoek in je verzameling…',
+          prefixIcon: const Icon(Icons.search_rounded),
+          suffixIcon: _collectionQuery.isEmpty ? null : IconButton(
+            onPressed: () { _collectionSearch.clear(); setState(() => _collectionQuery = ''); },
+            icon: const Icon(Icons.close_rounded),
+            tooltip: 'Zoekopdracht wissen',
+          ),
+          filled: true, fillColor: _panel,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        controller: _collectionSearch,
+        onChanged: (value) => setState(() => _collectionQuery = value),
+      ),
+      const SizedBox(height: 10),
+      DropdownButtonFormField<String>(
+        initialValue: _collectionSort,
+        dropdownColor: _panel,
+        decoration: const InputDecoration(labelText: 'Sorteren op', filled: true, border: OutlineInputBorder()),
+        items: const [
+          DropdownMenuItem(value: 'recent', child: Text('Nieuwste eerst')),
+          DropdownMenuItem(value: 'name', child: Text('Naam A–Z')),
+          DropdownMenuItem(value: 'quantity', child: Text('Meeste exemplaren')),
+          DropdownMenuItem(value: 'set', child: Text('Set & kaartnummer')),
+        ],
+        onChanged: (value) { if (value != null) setState(() => _collectionSort = value); },
+      ),
+      const SizedBox(height: 10),
+      DropdownButtonFormField<String>(
+        initialValue: _collectionLanguageFilter,
+        dropdownColor: _panel,
+        decoration: const InputDecoration(labelText: 'Filter op kaarttaal', filled: true, border: OutlineInputBorder()),
+        items: const [
+          DropdownMenuItem(value: 'all', child: Text('Alle talen')),
+          DropdownMenuItem(value: 'en', child: Text('Engels')),
+          DropdownMenuItem(value: 'ja', child: Text('Japans')),
+          DropdownMenuItem(value: 'ko', child: Text('Koreaans')),
+          DropdownMenuItem(value: 'zh-cn', child: Text('Vereenvoudigd Chinees')),
+        ],
+        onChanged: (value) { if (value != null) setState(() => _collectionLanguageFilter = value); },
+      ),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(child: Text('${_visibleCollection.length} van ${_collection.length} kaartsoorten zichtbaar', style: const TextStyle(color: Colors.white54, fontSize: 11))),
+        if (_collectionQuery.isNotEmpty || _collectionLanguageFilter != 'all')
+          TextButton(
+            onPressed: () {
+              _collectionSearch.clear();
+              setState(() { _collectionQuery = ''; _collectionLanguageFilter = 'all'; });
+            },
+            child: const Text('Filters wissen'),
+          ),
+      ]),
+      const SizedBox(height: 8),
+      ..._visibleCollection.map(_collectionCard),
+    ] else Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(18)),
+      child: const Column(children: [
+        Icon(Icons.collections_bookmark_rounded, color: _gold, size: 42),
+        SizedBox(height: 10),
+        Text('Je verzameling is nog leeg', style: TextStyle(color: _white, fontWeight: FontWeight.w800)),
+        Text('Scan een kaart of zoek op naam en voeg hem toe.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 12)),
+      ]),
+    ),
+  ]);
+
+  Widget _wishlistPage() => _pageList([
+    Row(children: [
+      const Expanded(child: Text('MIJN VERLANGLIJST', style: TextStyle(color: _white, fontWeight: FontWeight.w900))),
+      Text('${_visibleWishlist.length} van ${_wishlist.length}', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+      IconButton(
+        tooltip: 'Verlanglijst leegmaken',
+        onPressed: _wishlist.isEmpty ? null : _clearWishlist,
+        icon: const Icon(Icons.delete_sweep_rounded, color: Colors.white60),
+      ),
+    ]),
+    const SizedBox(height: 10),
+    TextField(
+      controller: _wishlistSearch,
+      style: const TextStyle(color: _white),
+      decoration: InputDecoration(
+        hintText: 'Zoek op naam, kaartnummer of taal…',
+        prefixIcon: const Icon(Icons.search_rounded),
+        suffixIcon: _wishlistQuery.isEmpty ? null : IconButton(
+          onPressed: () { _wishlistSearch.clear(); setState(() => _wishlistQuery = ''); },
+          icon: const Icon(Icons.close_rounded),
+        ),
+        filled: true, fillColor: _panel,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      onChanged: (value) => setState(() => _wishlistQuery = value),
+    ),
+    const SizedBox(height: 8),
+    DropdownButtonFormField<String>(
+      initialValue: _wishlistSort,
+      dropdownColor: _panel,
+      decoration: const InputDecoration(labelText: 'Verlanglijst sorteren', filled: true, border: OutlineInputBorder()),
+      items: const [
+        DropdownMenuItem(value: 'recent', child: Text('Nieuwste eerst')),
+        DropdownMenuItem(value: 'name', child: Text('Naam A–Z')),
+        DropdownMenuItem(value: 'set', child: Text('Set & kaartnummer')),
+      ],
+      onChanged: (value) { if (value != null) setState(() => _wishlistSort = value); },
+    ),
+    const SizedBox(height: 8),
+    DropdownButtonFormField<String>(
+      initialValue: _wishlistLanguageFilter,
+      dropdownColor: _panel,
+      decoration: const InputDecoration(labelText: 'Filter verlanglijst op taal', filled: true, border: OutlineInputBorder()),
+      items: const [
+        DropdownMenuItem(value: 'all', child: Text('Alle talen')),
+        DropdownMenuItem(value: 'en', child: Text('Engels')),
+        DropdownMenuItem(value: 'ja', child: Text('Japans')),
+        DropdownMenuItem(value: 'ko', child: Text('Koreaans')),
+        DropdownMenuItem(value: 'zh-cn', child: Text('Vereenvoudigd Chinees')),
+      ],
+      onChanged: (value) { if (value != null) setState(() => _wishlistLanguageFilter = value); },
+    ),
+    if (_wishlistQuery.isNotEmpty || _wishlistLanguageFilter != 'all')
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton(
+          onPressed: () {
+            _wishlistSearch.clear();
+            setState(() { _wishlistQuery = ''; _wishlistLanguageFilter = 'all'; });
+          },
+          child: const Text('Verlanglijstfilters wissen'),
+        ),
+      ),
+    const SizedBox(height: 10),
+    if (_visibleWishlist.isEmpty)
+      const Padding(
+        padding: EdgeInsets.all(18),
+        child: Text('Je verlanglijst is nog leeg of bevat geen resultaten.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 12)),
+      )
+    else
+      ..._visibleWishlist.map(_wishlistCard),
+  ]);
+
+  Widget _settingsPage() => _pageList([
+    const Text('BEHEER & INSTELLINGEN', style: TextStyle(color: _white, fontWeight: FontWeight.w900)),
+    const SizedBox(height: 12),
+    _visualCatalogPanel(),
+    const SizedBox(height: 14),
+    _searchPanel(),
+    const SizedBox(height: 14),
+    const Text('BACK-UP EN EXPORT', style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w900)),
+    const SizedBox(height: 8),
+    Wrap(spacing: 8, runSpacing: 8, children: [
+      OutlinedButton.icon(
+        onPressed: _collection.isEmpty && _wishlist.isEmpty ? null : _exportCollection,
+        icon: const Icon(Icons.upload_rounded), label: const Text('Back-up exporteren'),
+      ),
+      OutlinedButton.icon(
+        onPressed: _importCollection,
+        icon: const Icon(Icons.download_rounded), label: const Text('Back-up importeren'),
+      ),
+      OutlinedButton.icon(
+        onPressed: _collection.isEmpty && _wishlist.isEmpty ? null : _exportCollectionCsv,
+        icon: const Icon(Icons.table_view_rounded), label: const Text('CSV exporteren'),
+      ),
+    ]),
+    const SizedBox(height: 18),
+    const Text('KAARTEN EN VOORTGANG', style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w900)),
+    const SizedBox(height: 8),
+    _setProgressPanel(),
+  ]);
 
   Widget _summary() => Container(
     padding: const EdgeInsets.all(18),
