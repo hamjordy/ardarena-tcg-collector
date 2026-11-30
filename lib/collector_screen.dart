@@ -567,7 +567,14 @@ class _CollectorScreenState extends State<CollectorScreen> {
 
       _ocrText = textBlocks.join('\n\n--- volgende taalherkenning ---\n\n');
       final candidates = allLines.toSet().toList();
-      final visualMatches = await _visualCatalog.findMatches(path, limit: 30);
+      // Compare the tightly cropped, orientation-corrected card image first.
+      // The raw camera frame often contains the table and background; hashing
+      // that full frame against isolated catalog artwork weakens every match.
+      var visualMatches = await _visualCatalog.findMatches(ocrPath, limit: 30);
+      if (visualMatches.isEmpty && ocrPath != path) {
+        // Retain a fallback for photos where the card is not centered.
+        visualMatches = await _visualCatalog.findMatches(path, limit: 30);
+      }
       if (!mounted) return false;
 
       if (candidates.isEmpty) {
