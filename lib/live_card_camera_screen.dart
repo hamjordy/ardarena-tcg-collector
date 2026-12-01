@@ -96,7 +96,7 @@ class _LiveCardCameraScreenState extends State<LiveCardCameraScreen>
       _error = null;
       setState(() => _status =
           _t('Richt de kaart volledig in het kader. Zet licht alleen aan als de foto te donker is.'));
-      _timer = Timer.periodic(const Duration(milliseconds: 3200), (_) => _captureAndScan());
+      // AI recognition is charged per request: wait for the user to tap SCAN NU.
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {
