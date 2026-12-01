@@ -1938,9 +1938,13 @@ class _CollectorScreenState extends State<CollectorScreen> {
       ],
       const SizedBox(height: 10),
       SizedBox(width: double.infinity, child: OutlinedButton.icon(
-        onPressed: (_catalogBusy || _catalogCount > 0) ? null : _downloadVisualCatalog,
-        icon: Icon(_catalogCount > 0 ? Icons.check_circle_outline : Icons.download_rounded),
-        label: Text(_catalogCount > 0 ? _t('CATALOGUS LOKAAL BESCHIKBAAR') : _t('DOWNLOAD CATALOGUS VIA WIFI')),
+        // Keep this action available after an interrupted or partial download.
+        // The catalog service checks existing entries and resumes/reindexes where possible.
+        onPressed: _catalogBusy ? null : _downloadVisualCatalog,
+        icon: Icon(_catalogCount > 0 ? Icons.refresh_rounded : Icons.download_rounded),
+        label: Text(_catalogCount > 0
+            ? _t('CONTROLEER / HERSTEL CATALOGUS')
+            : _t('DOWNLOAD CATALOGUS VIA WIFI')),
         style: OutlinedButton.styleFrom(foregroundColor: _gold, side: const BorderSide(color: _gold)),
       )),
     ]),
