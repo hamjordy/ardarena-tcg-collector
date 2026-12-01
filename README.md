@@ -31,3 +31,19 @@ This is a release-candidate test build. Automated checks passed, but manual Andr
 ## Development
 
 Run `flutter pub get`, `flutter analyze`, and `flutter test` from the repository root.
+
+## CardSight AI backend (secure setup)
+
+The CardSight API key must only exist as the Supabase Edge Function secret `CARDSIGHT_API_KEY`.
+Never add it to Flutter source, GitHub Actions variables, or an APK.
+
+Deploy the function from the repository root with the Supabase CLI:
+
+```bash
+supabase login
+supabase link --project-ref xnxpzaaccasemqiytlih
+supabase secrets set CARDSIGHT_API_KEY=YOUR_NEW_CARDSIGHT_KEY
+supabase functions deploy identify-card
+```
+
+The function keeps JWT verification enabled. A signed-in Supabase Auth user is required; the public publishable key alone is not user authentication. The Flutter client must obtain a Supabase Auth access token before calling `/functions/v1/identify-card`. Do not disable JWT verification to work around this requirement.
