@@ -1,0 +1,2 @@
+[functions.identify-card]
+verify_jwt = true
