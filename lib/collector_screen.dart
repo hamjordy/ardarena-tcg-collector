@@ -15,6 +15,7 @@ import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 const _navy = Color(0xFF080B18);
 const _panel = Color(0xFF14152B);
@@ -580,6 +581,70 @@ class _CollectorScreenState extends State<CollectorScreen> {
     }
   }
 
+  Future<List<String>> _identifyWithCardSight(String path) async {
+    try {
+      final client = Supabase.instance.client;
+      var session = client.auth.currentSession;
+      if (session == null) {
+        final auth = await client.auth.signInAnonymously();
+        session = auth.session;
+      }
+      if (session == null) {
+        debugPrint('CardSight skipped: no authenticated Supabase session');
+        return [];
+      }
+
+      // Keep mobile uploads compact while retaining enough detail for card text.
+      final source = img.decodeImage(await File(path).readAsBytes());
+      if (source == null) return [];
+      final resized = source.width > 2000 || source.height > 2000
+          ? img.copyResize(
+              source,
+              width: source.width >= source.height ? 2000 : null,
+              height: source.height > source.width ? 2000 : null,
+              interpolation: img.Interpolation.average,
+            )
+          : source;
+      final bytes = img.encodeJpg(resized, quality: 90);
+      final uri = Uri.parse('https://xnxpzaaccasemqiytlih.supabase.co/functions/v1/identify-card');
+      final response = await http.post(
+        uri,
+        headers: {
+          'Authorization': 'Bearer ${session.accessToken}',
+          'apikey': 'sb_publishable_pjq_DrRTVYnX0SKsZ22r3A_V_w0Hcwa',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'imageBase64': base64Encode(bytes),
+          'filename': 'cardarena-scan.jpg',
+        }),
+      ).timeout(const Duration(seconds: 35));
+      if (response.statusCode != 200) {
+        debugPrint('CardSight request failed: HTTP ${response.statusCode} ${response.body}');
+        return [];
+      }
+      final payload = jsonDecode(response.body);
+      if (payload is! Map || payload['success'] != true) return [];
+      final detections = payload['detections'];
+      if (detections is! List) return [];
+      final names = <String>[];
+      for (final detection in detections) {
+        if (detection is! Map || detection['card'] is! Map) continue;
+        final card = detection['card'] as Map;
+        final name = card['name']?.toString().trim() ?? '';
+        if (name.isNotEmpty && !names.contains(name)) names.add(name);
+        final number = card['number']?.toString().trim() ?? '';
+        if (name.isNotEmpty && number.isNotEmpty) names.add('$name $number');
+      }
+      debugPrint('CardSight identified ${names.length} search terms');
+      return names;
+    } catch (error) {
+      // CardSight is an additional recognition signal; local OCR remains usable.
+      debugPrint('CardSight unavailable: $error');
+      return [];
+    }
+  }
+
   Future<bool> _processScanPath(String path) async {
     if (!mounted) return false;
     Directory? ocrTempDirectory;
@@ -587,7 +652,7 @@ class _CollectorScreenState extends State<CollectorScreen> {
     setState(() {
       _busy = true;
       _photo = File(path);
-      _message = 'Kaart wordt in meerdere talen geanalyseerd…';
+      _message = 'Kaart wordt met AI en tekstherkenning geanalyseerd…';
       _results = [];
     });
     try {
@@ -672,6 +737,10 @@ class _CollectorScreenState extends State<CollectorScreen> {
 
       _ocrText = textBlocks.join('\n\n--- volgende taalherkenning ---\n\n');
       final candidates = allLines.toSet().toList();
+      final aiCandidates = await _identifyWithCardSight(path);
+      for (final candidate in aiCandidates.reversed) {
+        if (!candidates.contains(candidate)) candidates.insert(0, candidate);
+      }
       // Compare the tightly cropped, orientation-corrected card image first.
       // The raw camera frame often contains the table and background; hashing
       // that full frame against isolated catalog artwork weakens every match.
