@@ -1,7 +1,23 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'collector_screen.dart';
 
-void main() => runApp(const CardArenaCollectorApp());
+const _supabaseUrl = 'https://xnxpzaaccasemqiytlih.supabase.co';
+const _supabasePublishableKey = 'sb_publishable_pjq_DrRTVYnX0SKsZ22r3A_V_w0Hcwa';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabasePublishableKey);
+  // Anonymous Auth provides a user JWT without requiring an account.
+  try {
+    if (Supabase.instance.client.auth.currentSession == null) {
+      await Supabase.instance.client.auth.signInAnonymously();
+    }
+  } catch (error) {
+    debugPrint('CardArena anonymous sign-in unavailable: $error');
+  }
+  runApp(const CardArenaCollectorApp());
+}
 
 class CardArenaCollectorApp extends StatelessWidget {
   const CardArenaCollectorApp({super.key});
