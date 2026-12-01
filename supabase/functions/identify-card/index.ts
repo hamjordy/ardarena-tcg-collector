@@ -45,7 +45,7 @@ serve(async (request) => {
 
     const form = new FormData();
     const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80) || "card.jpg";
-    form.append("file", new Blob([bytes], { type: "image/jpeg" }), safeName);
+    form.append("image", new Blob([bytes], { type: "image/jpeg" }), safeName);
 
     const upstream = await fetch("https://api.cardsight.ai/v1/identify/card", {
       method: "POST",
